@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kódofon</title>
+<meta name="description" content="Kódofon je multiplayerová párty hra pro programátory ve stylu tiché pošty a kreslicích her. Hráči v místnosti vymýšlejí zadání, posílají si kód dokola a dopisují ho po kouscích, skládají bloky, kreslí želví grafikou tajné slovo k uhodnutí nebo závodí v úlohách s automatickými testy. Oranžovo-bílé hřiště s figurkami hráčů, editorem kódu, bloky a albem výsledků.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ff5b3a,#25111b);--bg2:light-dark(#ff7556,#321926);--card:light-dark(#fff,#3a2330);--card2:light-dark(#fff4ee,#452a39);
+--ink:light-dark(#1d1830,#fbefe8);--mut:light-dark(#6f6779,#cdb6c0);--line:light-dark(#ece5ee,#573545);--edge:light-dark(#1d1830,#0b0508);
+--yel:#ffd23f;--red:#ff5b3a;--blue:light-dark(#3346e8,#9aa5ff);--ok:light-dark(#0f8a5f,#58d6a2);--bad:light-dark(#d42a4c,#ff8aa0);
+--code:light-dark(#1d1830,#130b10);--paper:#fffdf9;--r:18px;
+--disp:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;--body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--disp);font-weight:400;line-height:1.05;margin:0;letter-spacing:.2px}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* ---------- shell ---------- */
+claude-header,.top{display:flex;align-items:center;gap:10px;padding:8px max(14px,calc((100vw - 1240px)/2));background:var(--edge);color:#fff;position:sticky;top:0;z-index:30;min-height:56px;--claude-color:#fff;--claude-background:transparent;--claude-font-family:var(--body)}
+.logo{display:flex;align-items:center;gap:8px;background:none;border:0;color:#fff;cursor:pointer;padding:4px;border-radius:10px;font:22px/1 var(--disp)}
+.logo svg{width:30px;height:30px}
+.hpill{display:flex;align-items:center;gap:6px;background:#ffffff1f;border-radius:99px;padding:4px 12px 4px 4px;font-weight:800;font-size:14px;white-space:nowrap}
+.hpill .av{width:28px;height:28px}
+.hcode{font:15px/1 var(--mono);letter-spacing:2px;background:var(--yel);color:#1d1830;border-radius:8px;padding:6px 8px;font-weight:600}
+.grow{flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:#9a90a8;flex:none}.dot.on{background:#41d69a}.dot.warn{background:var(--yel)}
+main{min-height:calc(100vh - 56px)}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+/* ---------- primitives ---------- */
+.card{background:var(--card);color:var(--ink);border:2.5px solid var(--edge);border-radius:var(--r);box-shadow:0 5px 0 var(--edge);padding:18px}
+.card.flat{box-shadow:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:14px;border:2.5px solid var(--edge);background:var(--card);color:var(--ink);font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 4px 0 var(--edge);transition:transform .08s,box-shadow .08s;text-decoration:none;white-space:nowrap;user-select:none}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.pri{background:var(--yel);color:#1d1830}
+.btn.ink{background:var(--edge);color:#fff;box-shadow:0 4px 0 #00000055}
+.btn.red{background:var(--red);color:#fff}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px;border-radius:11px;box-shadow:0 3px 0 var(--edge)}
+.btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:inherit}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.sm svg{width:17px;height:17px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.inp,select.inp,textarea.inp{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:2.5px solid var(--edge);background:var(--card);color:var(--ink);font-size:16px}
+textarea.inp{resize:vertical;line-height:1.45}
+.lbl{display:block;font-weight:800;font-size:14px;margin:0 0 6px}
+.mut{color:var(--mut)}.small{font-size:14px}.tiny{font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:12px}
+.pill .av{width:24px;height:24px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font-weight:800;font-size:13px;background:var(--card2);color:var(--ink);border:2px solid var(--line)}
+.av{display:inline-block;vertical-align:middle;width:44px;height:44px;flex:none}
+.av svg{width:100%;height:100%;overflow:visible}
+.seg{display:inline-flex;border:2.5px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:8px 14px;font-weight:800;cursor:pointer;min-height:40px;color:var(--ink)}
+.seg button svg{width:18px;height:18px}
+.seg button[aria-pressed=true]{background:var(--edge);color:#fff}
+.seg button:disabled{cursor:default}
+.ico{width:22px;height:22px;flex:none}
+.hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60;width:min(92vw,420px);pointer-events:none}
+.toast{background:var(--edge);color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;box-shadow:0 6px 20px #0005;animation:pop .25s ease-out}
+.toast.good{background:var(--ok);color:#fff}.toast.bad{background:var(--bad);color:#fff}
+@keyframes pop{from{transform:translateY(12px) scale(.96);opacity:0}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
+/* ---------- home ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:center;padding-top:10px}
+.title{font:clamp(48px,8vw,88px)/.95 var(--disp);color:#fff;text-shadow:0 5px 0 var(--edge),3px 0 0 var(--edge),-3px 0 0 var(--edge),0 -3px 0 var(--edge),3px 5px 0 var(--edge),-3px 5px 0 var(--edge);margin:0 0 10px}
+.sub{font-size:19px;font-weight:800;color:var(--ink);max-width:34ch;margin:0 0 18px}
+.art{width:100%;max-width:560px;justify-self:center}
+.art .b1{animation:bob 2.4s ease-in-out infinite}.art .b2{animation:bob 2.8s .3s ease-in-out infinite}.art .b3{animation:bob 2.2s .6s ease-in-out infinite}
+.avpick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.avpick button{border:2.5px solid transparent;background:var(--card2);border-radius:12px;padding:4px;cursor:pointer;aspect-ratio:1}
+.avpick button[aria-pressed=true]{border-color:var(--edge);background:var(--yel)}
+.avpick .av{width:100%;height:100%}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.codein{text-transform:uppercase;font:20px/1 var(--mono);letter-spacing:4px;text-align:center}
+.rooms{display:flex;flex-direction:column;gap:8px}
+.roomi{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--card2)}
+.roomi .hcode{flex:none}
+.sect{margin-top:34px}
+.sect h2{font-size:32px;color:#fff;text-shadow:0 3px 0 var(--edge);margin-bottom:14px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.mode{display:flex;flex-direction:column;gap:8px}
+.mode .mart{height:110px;border-radius:12px;background:var(--card2);display:grid;place-items:center;overflow:hidden}
+.mode .mart svg{height:100%;width:100%}
+.mode h3{font-size:24px}
+.mode p{margin:0;font-size:15px}
+.online{display:flex;align-items:center;gap:-6px}
+.online .av{width:30px;height:30px;margin-right:-6px}
+/* ---------- lobby ---------- */
+.lob{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.bigcode{font:clamp(40px,7vw,64px)/1 var(--mono);letter-spacing:8px;font-weight:600;background:var(--yel);color:#1d1830;border:2.5px solid var(--edge);border-radius:16px;padding:10px 18px;box-shadow:0 5px 0 var(--edge);display:inline-block}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.pl{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:14px;background:var(--card2);border:2px solid var(--line);text-align:center;position:relative}
+.pl .av{width:58px;height:58px}
+.pl b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .crown{position:absolute;top:-10px;right:8px;width:26px;height:26px}
+.pl.me{border-color:var(--edge)}
+.pl.empty{opacity:.45;border-style:dashed}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.mpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mpick button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;min-height:52px;border-radius:14px;border:2.5px solid var(--line);background:var(--card2);cursor:pointer;font-weight:800}
+.mpick button[aria-pressed=true]{border-color:var(--edge);background:var(--yel);color:#1d1830}
+.mpick button:disabled{cursor:default}
+.mpick svg{width:26px;height:26px;flex:none}
+/* ---------- game ---------- */
+.gbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.gbar h2{font-size:28px;color:#fff;text-shadow:0 3px 0 var(--edge)}
+.timer{display:flex;align-items:center;gap:6px;font:24px/1 var(--disp);background:var(--card);color:var(--ink);border:2.5px solid var(--edge);border-radius:99px;padding:6px 14px 6px 8px;box-shadow:0 3px 0 var(--edge);min-width:92px}
+.timer svg{width:24px;height:24px}
+.timer.low{background:var(--bad);color:#fff;animation:pulse 1s infinite}
+.strip{display:flex;gap:4px;flex-wrap:wrap}
+.strip .s{position:relative}
+.strip .av{width:38px;height:38px}
+.strip .s.done::after{content:"";position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");border:2px solid var(--edge)}
+.strip .s.off{opacity:.35}
+.gl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;align-items:start}
+.task{font-size:19px;font-weight:800;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.from{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--mut);margin-bottom:8px}
+.from .av{width:30px;height:30px}
+.edhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.edhead h3{font-size:22px}
+.done-ov{display:flex;align-items:center;gap:10px;background:var(--card2);border:2px dashed var(--edge);border-radius:14px;padding:12px;margin-top:10px;font-weight:800}
+/* code editor */
+.ced{display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--code);color:#f4eff6;border-radius:14px;border:2.5px solid var(--edge);overflow:hidden;font:14.5px/1.6 var(--mono);min-height:260px;height:clamp(260px,50vh,560px);position:relative}
+.ced.ro{height:auto;min-height:0;max-height:440px}
+.ced-gut{padding:12px 8px 12px 10px;color:#7d7490;text-align:right;user-select:none;overflow:hidden;white-space:pre;background:#0000002a}
+.ced-main{position:relative;overflow:hidden}
+.ced-hl,.ced-ta{margin:0;padding:12px 14px 40px;white-space:pre;font:inherit;tab-size:2;border:0;width:100%;height:100%;letter-spacing:0}
+.ced-hl{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:#f4eff6}
+.ced-ta{position:relative;display:block;resize:none;background:transparent;color:transparent;caret-color:#ffd23f;outline:none;overflow:auto;-webkit-text-fill-color:transparent}
+.ced-ta::selection{background:#ffd23f55;-webkit-text-fill-color:transparent}
+.ced.ro .ced-main{overflow:auto}.ced.ro .ced-hl{position:static;overflow:visible;height:auto;padding-bottom:12px}
+.ced .ln-add{background:#41d69a2e;box-shadow:inset 3px 0 0 #41d69a}
+.ced .ln-err{background:#ff5b7a33}
+.t-c{color:#8f86a8;font-style:italic}.t-s{color:#ffd23f}.t-n{color:#ff9f7a}.t-k{color:#8fb2ff;font-weight:600}.t-f{color:#6ee7b7}.t-b{color:#ff8ac4;font-weight:600}
+/* run panel */
+.run{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.run.one{grid-template-columns:minmax(0,1fr)}
+.cons{background:var(--code);color:#e9e3f0;border-radius:12px;border:2.5px solid var(--edge);font:13.5px/1.5 var(--mono);padding:10px 12px;min-height:120px;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.cons .e{color:#ff8aa0}.cons .i{color:#8f86a8}
+.paper{background:var(--paper);border:2.5px solid var(--edge);border-radius:12px;aspect-ratio:1;width:100%;position:relative;overflow:hidden}
+.paper canvas{width:100%;height:100%;display:block}
+.blk{height:clamp(300px,52vh,580px);border:2.5px solid var(--edge);border-radius:14px;overflow:hidden;background:var(--paper);position:relative}
+.blk.ro{height:auto;min-height:120px}
+.blk .msg{position:absolute;inset:0;display:grid;place-items:center;color:#6f6779;font-weight:800;text-align:center;padding:20px}
+/* album */
+.alb{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:start}
+.chl{display:flex;flex-direction:column;gap:6px}
+.chl button{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--card2);cursor:pointer;text-align:left;font-weight:800;font-size:14px}
+.chl button:disabled{opacity:.45;cursor:default}
+.chl button[aria-current=true]{border-color:var(--edge);background:var(--yel);color:#1d1830}
+.chl button .av{width:28px;height:28px}
+.steps{display:flex;flex-direction:column;gap:14px}
+.stp{animation:pop .35s ease-out}
+.stp .from{color:var(--ink)}
+.bub{background:var(--card);border:2.5px solid var(--edge);border-radius:16px;padding:14px 16px;box-shadow:0 4px 0 var(--edge)}
+.bub.txt{font-size:18px;font-weight:800;white-space:pre-wrap;overflow-wrap:anywhere}
+.kind{font-size:13px;font-weight:900;border-radius:6px;padding:2px 7px;background:var(--card2);color:var(--mut)}
+.like{display:inline-flex;align-items:center;gap:6px}
+.like svg{width:20px;height:20px}
+.like[aria-pressed=true]{background:var(--red);color:#fff}
+/* draw */
+.dl{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.hint{font:clamp(24px,4vw,34px)/1.1 var(--mono);letter-spacing:6px;font-weight:600;text-align:center;padding:8px 6px;overflow-wrap:anywhere}
+.chat{display:flex;flex-direction:column;gap:6px;height:min(360px,42vh);overflow:auto;padding:4px}
+.chat .m{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.chat .m .av{width:26px;height:26px}
+.chat .m b{font-weight:900}
+.chat .sys{background:var(--ok);color:#fff;border-radius:10px;padding:6px 10px;font-weight:800}
+.chat .sys.mine{background:var(--blue)}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.words .btn{font:22px/1.1 var(--disp);min-height:72px;white-space:normal}
+.score{display:flex;flex-direction:column;gap:6px}
+.score .r{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:var(--card2);font-weight:800}
+.score .r .av{width:30px;height:30px}
+.score .r .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score .r.dr{outline:2.5px solid var(--edge)}
+.score .r.sv{background:color-mix(in srgb,var(--ok) 22%,var(--card2))}
+.plus{color:var(--ok);font-weight:900}
+.reveal{font:clamp(34px,6vw,56px)/1 var(--disp);color:#fff;text-shadow:0 4px 0 var(--edge);text-align:center;margin:6px 0 12px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.gal .card{padding:10px}
+.gal .paper{border-width:2px}
+/* race */
+.tests{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.tst{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--card2);font:13.5px/1.45 var(--mono);overflow-wrap:anywhere}
+.tst.ok{background:color-mix(in srgb,var(--ok) 20%,var(--card2))}.tst.no{background:color-mix(in srgb,var(--bad) 18%,var(--card2))}
+.tst i{font-style:normal;font-weight:900;flex:none}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
+/* end */
+.pod{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:10px 0 20px}
+.pod .p{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(30%,170px)}
+.pod .p .av{width:clamp(54px,12vw,86px);height:clamp(54px,12vw,86px)}
+.pod .blockp{width:100%;background:var(--card);border:2.5px solid var(--edge);border-radius:12px 12px 0 0;display:grid;place-items:center;font:30px/1 var(--disp);box-shadow:0 5px 0 var(--edge)}
+.pod .p b{font-weight:900;text-align:center;overflow-wrap:anywhere}
+/* sandbox */
+.sbx{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.help{font-size:14px}
+.help code{font:13px/1.5 var(--mono);background:var(--card2);border-radius:6px;padding:1px 5px}
+.help pre{background:var(--code);color:#f4eff6;border-radius:10px;padding:10px 12px;font:13px/1.55 var(--mono);margin:6px 0 0}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:50;padding:16px}
+.modal .card{max-width:560px;width:100%;max-height:85vh;overflow:auto}
+.banner{background:var(--yel);color:#1d1830;border:2.5px solid var(--edge);border-radius:14px;padding:10px 14px;font-weight:800;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (max-width:900px){.hero,.lob,.gl,.dl,.alb,.sbx{grid-template-columns:minmax(0,1fr)}.art{max-width:420px;order:-1}.run{grid-template-columns:minmax(0,1fr)}.chl{flex-direction:row;overflow-x:auto;padding-bottom:4px}.chl button{flex:none}}
+@media (max-width:600px){.wrap{padding:12px 10px 32px}.title{font-size:52px}.sub{font-size:17px}.card{padding:14px}.words{grid-template-columns:minmax(0,1fr)}.hpill .nm{display:none}.hpill{padding:4px}.gbar h2{font-size:22px}.ced{font-size:13.5px}.avpick{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+<header class="top" id="top">
+  <button class="logo" id="logo" type="button" aria-label="Kódofon – domů"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="8" fill="#ff5b3a" stroke="#fff" stroke-width="2"/><path d="M11 11l-4 5 4 5M21 11l4 5-4 5M17.5 10l-3 12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kódofon</button>
+  <span class="grow"></span>
+  <span id="hroom"></span>
+  <span class="dot" id="hdot" title="Připojování…"></span>
+  <span id="hme"></span>
+</header>
+<main id="app"><div class="wrap"><p class="sub" style="color:#fff">Načítám Kódofon…</p></div></main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script>
+{
+/* ================= utilities ================= */
+const W = window;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function rid(n = 8) {
+  const a = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(n));
+  let s = ''; for (const x of r) s += a[x % a.length]; return s;
+}
+function mkStore(kind) {
+  const S = () => { try { return W[kind]; } catch { return null; } };
+  return {
+    get(k, d) { try { const v = S()?.getItem('kodofon.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { S()?.setItem('kodofon.' + k, JSON.stringify(v)); } catch { } },
+    del(k) { try { S()?.removeItem('kodofon.' + k); } catch { } }
+  };
+}
+const store = mkStore('localStorage'), sstore = mkStore('sessionStorage');
+function hashStr(s, seed = 2166136261) {
+  let h = seed >>> 0;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+const h64 = s => hashStr(s).toString(16).padStart(8, '0') + hashStr(s, 0x9e3779b9).toString(16).padStart(8, '0');
+function mulberry(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const shuffle = (arr, rnd = Math.random) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (arr, rnd = Math.random) => arr[Math.floor(rnd() * arr.length)];
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const bytes = s => new TextEncoder().encode(s).length;
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+async function pack(str) {
+  str = String(str ?? '');
+  try {
+    if (!W.CompressionStream) throw 0;
+    const st = new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return 'z' + b64(new Uint8Array(await new Response(st).arrayBuffer()));
+  } catch { return 'r' + str; }
+}
+async function unpack(p) {
+  if (!p) return '';
+  if (p[0] === 'r') return p.slice(1);
+  const bin = atob(p.slice(1)), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const st = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return await new Response(st).text();
+}
+function debounce(fn, ms) { let t; const d = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; d.flush = (...a) => { clearTimeout(t); fn(...a); }; d.cancel = () => clearTimeout(t); return d; }
+const Clock = {
+  off: 0, smp: [], src: null,
+  feed(t, src) { if (src !== this.src) { this.src = src; this.smp = []; } this.smp.push(t - Date.now()); if (this.smp.length > 12) this.smp.shift(); this.off = Math.max(...this.smp); },
+  reset() { this.off = 0; this.smp = []; this.src = null; },
+  now() { return Date.now() + this.off; }
+};
+function toast(msg, kind = '') {
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg;
+  $('#toasts').append(t); setTimeout(() => t.remove(), 3600);
+}
+const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const plural = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c;
+function lineDiff(a, b) {
+  // returns Set of line indexes in b that are new/changed relative to a (LCS on lines)
+  const A = a.split('\n'), B = b.split('\n'), n = A.length, m = B.length;
+  if (n * m > 400000) { const s = new Set(); B.forEach((l, i) => { if (A[i] !== l) s.add(i); }); return s; }
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const keep = new Set(); let i = 0, j = 0;
+  while (i < n && j < m) { if (A[i] === B[j]) { keep.add(j); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++; }
+  const out = new Set(); for (let k = 0; k < m; k++) if (!keep.has(k) && B[k].trim()) out.add(k);
+  return out;
+}
+
+/* ================= icons ================= */
+const IC = {
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  clock: '<circle cx="12" cy="12.5" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8v5l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="currentColor"/>',
+  copy: '<rect x="8" y="8" width="11" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  next: '<path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  back: '<path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  users: '<circle cx="9" cy="9" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="17" cy="8" r="2.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M17 13c2.3 0 3.8 1.3 4.3 3.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  crown: '<path d="M4 18l-1-10 5 4 4-6 4 6 5-4-1 10z" fill="#ffd23f" stroke="#1d1830" stroke-width="1.8" stroke-linejoin="round"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/><circle cx="15" cy="15" r="1.6" fill="currentColor"/><circle cx="15" cy="9" r="1.6" fill="currentColor"/><circle cx="9" cy="15" r="1.6" fill="currentColor"/>',
+  edit: '<path d="M5 19l1-4L16 5l3 3L9 18z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+  door: '<path d="M14 4H6v16h8M10 12h10M17 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+  code: '<path d="M8.5 7l-5 5 5 5M15.5 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  blocks: '<path d="M4 5h6v2.2a1.8 1.8 0 0 0 3.6 0V5H20v6h-6v8H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.5 4.5 3.5 4.5M17 6h3c0 3-1.5 4.5-3.5 4.5M12 14v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/>',
+  reset: '<path d="M5 12a7 7 0 1 0 2.1-5M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  send: '<path d="M4 12l16-8-6 16-2.5-6.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+  bulb: '<path d="M9 17h6M10 20.5h4M8.5 14.5A6 6 0 1 1 15.5 14.5c-.8.7-1 1.4-1 2.5h-5c0-1.1-.2-1.8-1-2.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+  flag: '<path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+const ic = (n, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+
+/* ================= avatars ================= */
+const AVC = ['#3a86ff', '#8338ec', '#ff2e7e', '#ffbe0b', '#06d6a0', '#00b4d8', '#fb7a29', '#7cb518', '#ef476f', '#a05ee6', '#118ab2', '#e9a35b'];
+const AVS = [[0, 0, 0, 'ant'], [1, 0, 1, 'cap'], [2, 1, 0, ''], [0, 2, 2, 'bow'], [1, 0, 0, 'hp'], [2, 0, 1, 'horn'], [0, 1, 0, 'crown'], [1, 2, 1, 'glass'], [2, 0, 2, 'sprout'], [0, 0, 1, 'beanie'], [1, 1, 2, 'prop'], [2, 2, 0, 'ant2']];
+const AVN = ['Anténka', 'Kšiltovka', 'Kyklop', 'Mašle', 'Sluchátka', 'Rohy', 'Koruna', 'Brýlouš', 'Klíček', 'Kulich', 'Vrtulka', 'Tykadla'];
+function avatarInner(i) {
+  i = ((i | 0) % 12 + 12) % 12;
+  const [sh, ey, mo, ac] = AVS[i], c = AVC[i], K = '#1d1830', sw = `stroke="${K}" stroke-width="3"`;
+  const body = sh === 0 ? `<circle cx="32" cy="36" r="21" fill="${c}" ${sw}/>`
+    : sh === 1 ? `<rect x="11" y="15" width="42" height="42" rx="15" fill="${c}" ${sw}/>`
+      : `<path d="M32 14c11.6 0 21 9.4 21 21v21l-5.25-4-5.25 4-5.25-4-5.25 4-5.25-4-5.25 4-5.25-4L11 56V35c0-11.6 9.4-21 21-21z" fill="${c}" ${sw} stroke-linejoin="round"/>`;
+  const eyes = ey === 0 ? `<circle cx="24.5" cy="34" r="6.2" fill="#fff" stroke="${K}" stroke-width="2"/><circle cx="39.5" cy="34" r="6.2" fill="#fff" stroke="${K}" stroke-width="2"/><circle cx="25.8" cy="35" r="2.8" fill="${K}"/><circle cx="40.8" cy="35" r="2.8" fill="${K}"/>`
+    : ey === 1 ? `<circle cx="32" cy="33" r="9" fill="#fff" stroke="${K}" stroke-width="2"/><circle cx="33.5" cy="34.5" r="4" fill="${K}"/><circle cx="35" cy="33" r="1.3" fill="#fff"/>`
+      : `<path d="M19.5 35q5-5.5 10 0M34.5 35q5-5.5 10 0" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const mouth = mo === 0 ? `<path d="M26 44q6 6 12 0" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    : mo === 1 ? `<path d="M26.5 43h11q0 7-5.5 7t-5.5-7z" fill="${K}"/><path d="M29.3 47.6q2.7 1.6 5.4 0" stroke="#ff7a9c" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+      : `<rect x="25" y="42" width="14" height="7" rx="3" fill="#fff" stroke="${K}" stroke-width="2.4"/><path d="M32 42v7" stroke="${K}" stroke-width="2"/>`;
+  const acc = {
+    ant: `<path d="M32 15V7" stroke="${K}" stroke-width="3"/><circle cx="32" cy="6" r="4" fill="#ffd23f" stroke="${K}" stroke-width="2.4"/>`,
+    ant2: `<path d="M25 17l-5-9M39 17l5-9" stroke="${K}" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="8" r="3.4" fill="#ff5b3a" stroke="${K}" stroke-width="2"/><circle cx="44" cy="8" r="3.4" fill="#ff5b3a" stroke="${K}" stroke-width="2"/>`,
+    cap: `<path d="M14 23c2-9 9.5-13.5 18-13.5S48 14 50 23z" fill="#ff5b3a" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/><path d="M42 22.5h14" stroke="${K}" stroke-width="4.4" stroke-linecap="round"/>`,
+    bow: `<path d="M32 14l-10-6.5v13zM32 14l10-6.5v13z" fill="#ff2e7e" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="32" cy="14" r="2.8" fill="${K}"/>`,
+    hp: `<path d="M11.5 37v-4a20.5 20.5 0 0 1 41 0v4" stroke="${K}" stroke-width="3.6" fill="none"/><rect x="6.5" y="31" width="8.5" height="15" rx="4.2" fill="#ffd23f" stroke="${K}" stroke-width="2.4"/><rect x="49" y="31" width="8.5" height="15" rx="4.2" fill="#ffd23f" stroke="${K}" stroke-width="2.4"/>`,
+    horn: `<path d="M19 21.5l-3.5-12.5 10.5 7zM45 21.5l3.5-12.5-10.5 7z" fill="#fff" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>`,
+    crown: `<path d="M20 19.5l-2-12.5 8 6 6-8 6 8 8-6-2 12.5z" fill="#ffd23f" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>`,
+    glass: `<circle cx="24.5" cy="34" r="8" fill="#ffffff33" stroke="${K}" stroke-width="2.6"/><circle cx="39.5" cy="34" r="8" fill="#ffffff33" stroke="${K}" stroke-width="2.6"/><path d="M30.5 33.5q1.5-2 3 0" stroke="${K}" stroke-width="2.6" fill="none"/>`,
+    sprout: `<path d="M32 15V9" stroke="${K}" stroke-width="2.6"/><path d="M32 10.5c-6.5 0-9.5-3-9.5-7.5 5.5 0 9.5 3 9.5 7.5zM32 9.5c5.5 0 8.5-3 8.5-6.5-5.5 0-8.5 2.5-8.5 6.5z" fill="#7cd67c" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/>`,
+    beanie: `<path d="M13 25.5a19 16 0 0 1 38 0z" fill="#118ab2" stroke="${K}" stroke-width="2.6"/><circle cx="32" cy="9" r="4.6" fill="#fff" stroke="${K}" stroke-width="2.4"/><path d="M13 25.5h38" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`,
+    prop: `<path d="M21.5 19.5a10.5 7.5 0 0 1 21 0z" fill="#ffbe0b" stroke="${K}" stroke-width="2.4"/><path d="M32 12V7.5" stroke="${K}" stroke-width="2.4"/><path d="M21.5 6.5h21" stroke="#ff2e7e" stroke-width="3.6" stroke-linecap="round"/>`
+  }[ac] || '';
+  const cheeks = `<circle cx="17.5" cy="43" r="3" fill="#ff7a9c" opacity=".55"/><circle cx="46.5" cy="43" r="3" fill="#ff7a9c" opacity=".55"/>`;
+  return body + cheeks + eyes + mouth + acc;
+}
+const avatar = (i, cls = 'av') => `<span class="${cls}"><svg viewBox="0 0 64 64" aria-hidden="true">${avatarInner(i)}</svg></span>`;
+
+/* ================= game data ================= */
+const MODES = {
+  relay: { n: 'Štafeta', d: 'Každý vymyslí zadání. Programy pak kolují dokola a každý dopíše kus kódu. Na konci uvidíte, co vzniklo, a můžete to spustit.', ed: true, min: 1 },
+  phone: { n: 'Tichá pošta', d: 'Zadání, kód, popis, kód… Každý vidí jen předchozí krok. Jak moc se program cestou změní?', ed: true, min: 1 },
+  draw: { n: 'Kreslíř', d: 'Jeden kreslí tajné slovo želví grafikou v kódu nebo z bloků, ostatní hádají. Kdo uhodne dřív, má víc bodů.', ed: true, min: 2 },
+  race: { n: 'Závod', d: 'Všichni řeší stejnou úlohu v JavaScriptu. Automatické testy rozhodnou, kdo ji má první správně.', ed: false, min: 1 }
+};
+const LANGS = { js: 'JavaScript', py: 'Python', cs: 'C#', cpp: 'C++', java: 'Java', pseudo: 'Pseudokód' };
+const TASKS = [
+  'Program, který vypíše malou šachovnici z hvězdiček.', 'Kalkulačka, která sečte dvě čísla a pochválí uživatele.', 'Generátor rapového jména z tvého jména.',
+  'Hra „hádej číslo od 1 do 100“.', 'Program, který spočítá, kolik dní zbývá do Vánoc.', 'Generátor výmluv, proč nemám domácí úkol.',
+  'Nakresli domeček jedním tahem.', 'Převodník teploty ze stupňů Celsia na Fahrenheity.', 'Program, který zjistí, jestli je rok přestupný.',
+  'Simulace hodu dvěma kostkami stokrát za sebou.', 'Program, který vypíše malou násobilku.', 'Kouzelná koule, která odpovídá ano / ne / možná.',
+  'Program, který zašifruje zprávu posunem písmen.', 'Nakresli sluníčko s paprsky.', 'Program, který spočítá průměr známek a řekne, jestli to doma projde.',
+  'Generátor náhodného hesla.', 'Vypiš čísla 1 až 50, ale místo násobků 7 napiš BUM.', 'Nakresli spirálu, která se pořád zvětšuje.',
+  'Program, který obrátí větu pozpátku.', 'Automat na kafe s menu a cenami.', 'Převodník čísel na římské číslice.', 'Nakresli hvězdu s pěti cípy.',
+  'Kámen, nůžky, papír proti počítači.', 'Program, který najde nejdelší slovo ve větě.', 'Vypiš pyramidu z čísel.', 'Odpočet do startu rakety.',
+  'Nakresli květinu z kruhů.', 'Nakresli schody.', 'Program, který spočítá, kolik ti je dní.', 'Nakresli robota.', 'Generátor názvů pro kapelu.',
+  'Program, který z textu udělá šeptání (všechno malými písmeny…).', 'Nakresli šachovnici.', 'Počítadlo samohlásek ve větě.'
+];
+const WORDS = ['dům', 'slunce', 'strom', 'hvězda', 'schody', 'pyramida', 'spirála', 'šachovnice', 'žebřík', 'plot', 'květina', 'ryba', 'loďka', 'hora',
+  'měsíc', 'srdce', 'kostka', 'okno', 'deštník', 'raketa', 'robot', 'sněhulák', 'obličej', 'brýle', 'auto', 'vlak', 'hrnek', 'klíč', 'šipka', 'had',
+  'vlna', 'blesk', 'mrak', 'duha', 'kytara', 'stůl', 'židle', 'lampa', 'balónek', 'dárek', 'vločka', 'pavučina', 'ptáček', 'kočka', 'želva', 'oko',
+  'kolo', 'semafor', 'most', 'věž', 'hrad', 'stan', 'oheň', 'sopka', 'ostrov', 'palma', 'kaktus', 'jablko', 'hruška', 'banán', 'třešně', 'pizza',
+  'dort', 'zmrzlina', 'lízátko', 'míč', 'branka', 'terč', 'hodiny', 'budík', 'telefon', 'počítač', 'klávesnice', 'sluchátka', 'lupa', 'tužka',
+  'nůžky', 'kladivo', 'magnet', 'baterie', 'žárovka', 'zámek', 'koruna', 'meč', 'štít', 'kotva', 'vlajka', 'kompas', 'planeta', 'kometa', 'UFO',
+  'atom', 'trojúhelník', 'šestiúhelník', 'kruh', 'čtverec', 'cik-cak', 'les', 'vánoční stromek', 'duch', 'pirát', 'pavouk',
+  'motýl', 'včela', 'šnek', 'kapr', 'velryba', 'chobotnice', 'tank', 'letadlo', 'vrtulník', 'kolečkové brusle', 'skateboard', 'činka', 'medaile'];
+// Závod: [id, title, difficulty, fn, params, description, tests[[args, expected]]]
+const RACE = [
+  ['soucet', 'Součet', 1, 'soucet', 'pole', 'Vrať součet všech čísel v poli.', [[[[1, 2, 3]], 6], [[[]], 0], [[[-5, 5, 10]], 10], [[[100]], 100], [[[2, 2, 2, 2, 2]], 10]]],
+  ['obrat', 'Pozpátku', 1, 'obrat', 'text', 'Vrať text pozpátku.', [[['ahoj'], 'joha'], [[''], ''], [['Kódofon'], 'nofodóK'], [['a b'], 'b a']]],
+  ['maximum', 'Největší číslo', 1, 'maximum', 'pole', 'Vrať největší číslo v poli. Pole nikdy není prázdné.', [[[[3, 9, 2]], 9], [[[-4, -2, -9]], -2], [[[7]], 7], [[[1, 1, 1]], 1]]],
+  ['prumer', 'Průměr', 1, 'prumer', 'pole', 'Vrať průměr čísel v poli. Pro prázdné pole vrať 0.', [[[[1, 2, 3]], 2], [[[10]], 10], [[[]], 0], [[[1, 2]], 1.5]]],
+  ['faktorial', 'Faktoriál', 1, 'faktorial', 'n', 'Vrať n! – součin 1 · 2 · … · n. Platí 0! = 1.', [[[0], 1], [[1], 1], [[5], 120], [[10], 3628800]]],
+  ['cislice', 'Součet číslic', 1, 'soucetCislic', 'n', 'Vrať součet číslic nezáporného celého čísla.', [[[123], 6], [[0], 0], [[9999], 36], [[1000], 1]]],
+  ['znaky', 'Kolikrát?', 1, 'pocetZnaku', 'text, znak', 'Spočítej, kolikrát se znak vyskytuje v textu.', [[['banana', 'a'], 3], [['', 'x'], 0], [['Mississippi', 's'], 4], [['aaa', 'b'], 0]]],
+  ['palindrom', 'Palindrom', 2, 'jePalindrom', 'text', 'Vrať true, když se text čte stejně zepředu i zezadu. Na velikosti písmen nezáleží.', [[['Anna'], true], [['kajak'], true], [['pes'], false], [[''], true], [['Abba'], true]]],
+  ['fizzbuzz', 'FizzBuzz', 2, 'fizzbuzz', 'n', 'Vrať "Fizz" pro násobky 3, "Buzz" pro násobky 5, "FizzBuzz" pro násobky obou, jinak číslo jako text.', [[[3], 'Fizz'], [[10], 'Buzz'], [[30], 'FizzBuzz'], [[7], '7'], [[1], '1']]],
+  ['fib', 'Fibonacci', 2, 'fibonacci', 'n', 'Vrať n-té Fibonacciho číslo: fib(0) = 0, fib(1) = 1, fib(n) = fib(n−1) + fib(n−2).', [[[0], 0], [[1], 1], [[10], 55], [[20], 6765], [[30], 832040]]],
+  ['prvocislo', 'Prvočíslo', 2, 'jePrvocislo', 'n', 'Vrať true, pokud je n prvočíslo.', [[[2], true], [[1], false], [[17], true], [[21], false], [[97], true], [[0], false]]],
+  ['slova', 'Počet slov', 2, 'pocetSlov', 'text', 'Spočítej slova v textu. Slova dělí jedna nebo víc mezer.', [[['Ahoj světe'], 2], [['  jedna   dva tři '], 3], [[''], 0], [['slovo'], 1]]],
+  ['velka', 'Velká písmena', 2, 'velkaPismena', 'text', 'Každé slovo v textu začni velkým písmenem. Slova dělí mezery.', [[['ahoj světe'], 'Ahoj Světe'], [['kód'], 'Kód'], [[''], ''], [['a b c'], 'A B C']]],
+  ['samohlasky', 'Samohlásky', 2, 'samohlasky', 'text', 'Spočítej samohlásky a, e, i, o, u, y – malé i velké (text je bez háčků a čárek).', [[['Ahoj svete'], 4], [['xyz'], 1], [['AEIOUY'], 6], [['brm'], 0]]],
+  ['duplicity', 'Bez duplicit', 3, 'bezDuplicit', 'pole', 'Vrať pole bez opakujících se prvků. Zachovej pořadí prvních výskytů.', [[[[1, 2, 2, 3, 1]], [1, 2, 3]], [[[]], []], [[['a', 'a', 'b']], ['a', 'b']]]],
+  ['caesar', 'Caesarova šifra', 3, 'caesar', 'text, posun', 'Posuň každé malé písmeno a–z o „posun“ dopředu v abecedě (za z následuje a). Ostatní znaky nech být.', [[['abc', 1], 'bcd'], [['xyz', 3], 'abc'], [['ahoj svete', 13], 'nubw firgr'], [['kod!', 0], 'kod!']]],
+  ['delka', 'Podle délky', 3, 'seradPodleDelky', 'pole', 'Seřaď slova od nejkratšího po nejdelší. Stejně dlouhá nech v původním pořadí.', [[[['ccc', 'a', 'bb']], ['a', 'bb', 'ccc']], [[['dva', 'tri', 'a']], ['a', 'dva', 'tri']], [[[]], []]]],
+  ['anagram', 'Přesmyčka', 3, 'jeAnagram', 'a, b', 'Vrať true, když jsou slova přesmyčky – stejná písmena v jiném pořadí. Na velikosti nezáleží.', [[['listen', 'silent'], true], [['abc', 'abd'], false], [['Roma', 'amor'], true], [['aab', 'abb'], false]]],
+  ['druhe', 'Druhé největší', 3, 'druheNejvetsi', 'pole', 'Vrať druhé největší různé číslo v poli. Pole má vždy aspoň dvě různá čísla.', [[[[5, 1, 9, 3]], 5], [[[2, 2, 1]], 1], [[[10, 20]], 10], [[[7, 7, 8, 8]], 7]]],
+  ['rimske', 'Římské číslice', 3, 'rimske', 'n', 'Převeď číslo od 1 do 3999 na římské číslice.', [[[4], 'IV'], [[9], 'IX'], [[14], 'XIV'], [[2024], 'MMXXIV'], [[3999], 'MMMCMXCIX']]]
+].map(([id, t, d, fn, params, desc, tests]) => ({ id, t, d, fn, params, desc, tests }));
+const EXAMPLES = {
+  'Hvězda': '// Hvězda s pěti cípy\nbarva("#ff5b3a")\ntloustka(5)\nskoc(-80, 30)\nvpravo(72)\nopakuj(5, () => {\n  vpred(170)\n  vpravo(144)\n})\n',
+  'Spirála': '// Barevná spirála\nconst barvy = ["#ff5b3a", "#ffbe0b", "#3a86ff", "#06d6a0"]\nfor (let i = 0; i < 130; i++) {\n  barva(barvy[i % 4])\n  vpred(i * 1.4)\n  vpravo(91)\n}\n',
+  'Domeček': '// Domeček: zdi a střecha\ntloustka(4)\nskoc(-60, -90)\nopakuj(4, () => {\n  vpred(120)\n  vpravo(90)\n})\nvpred(120)\nvpravo(30)\nvpred(120)\nvpravo(120)\nvpred(120)\n',
+  'Květina': '// Květina z kruhů\nbarva("#ff2e7e")\ntloustka(3)\nopakuj(8, () => {\n  zvedni(); vpred(45); poloz()\n  kruh(32)\n  zvedni(); vzad(45); poloz()\n  vpravo(45)\n})\nbarva("#ffbe0b")\nkruh(24, true)\n',
+  'FizzBuzz': '// Výpis do konzole\nfor (let i = 1; i <= 20; i++) {\n  if (i % 15 === 0) vypis("FizzBuzz")\n  else if (i % 3 === 0) vypis("Fizz")\n  else if (i % 5 === 0) vypis("Buzz")\n  else vypis(i)\n}\n'
+};
+const TURTLE_HELP = `vpred(100)        // jdi rovně
+vzad(50)          // couvni
+vpravo(90)        // otoč se doprava (stupně)
+vlevo(45)         // otoč se doleva
+barva("red")      // nebo "#ff8800"
+tloustka(4)       // tloušťka čáry
+kruh(40)          // kruh kolem želvy
+kruh(40, true)    // vyplněný kruh
+zvedni(); poloz() // pero nahoru / dolů
+skoc(x, y)        // přesun bez čáry (střed je 0, 0)
+napis("Ahoj")     // text na plátno
+opakuj(4, () => { vpred(50); vpravo(90) })
+nahoda(1, 6)      // náhodné celé číslo
+vypis("Ahoj")     // výpis do konzole`;
+
+/* ================= network: Claude room + db (or local server adapter) ================= */
+const Net = {
+  room: null, db: null, user: null, state: 'init', conn: false, P: {}, peers: [], canWrite: null, web: !(W.claude && typeof W.claude.use === 'function') && !!W.__kodofonLocal,
+  async init() {
+    const C = W.claude && typeof W.claude.use === 'function' ? W.claude : (W.__kodofonLocal ? LocalRT(W.__kodofonLocal) : null);
+    if (!C) { this.state = 'off'; return; }
+    let room = null, db = null, user = null;
+    try { [room, db, user] = await Promise.all([C.use('room'), C.use('db'), C.use('user')]); } catch { }
+    this.db = db; this.user = user;
+    if (user) { try { this.canWrite = await user.can('data.write'); } catch { } }
+    if (!room) { this.state = 'off'; return; }
+    this.room = room; this.state = 'ok';
+    room.onPeers(ch => { this.peers = ch.peers; onNet(); }, () => { this.state = 'lost'; onNet(); });
+    room.onConnection(c => { this.conn = c; if (c && H.st) saveRoom(); onNet(); }, () => { });
+    if (Object.keys(this.P).length) room.presence(this.P).catch(() => { });
+  },
+  pres(patch) {
+    const next = { ...this.P }, send = {};
+    for (const k in patch) { const v = patch[k]; send[k] = v === undefined ? null : v; if (v == null) delete next[k]; else next[k] = v; }
+    if (bytes(JSON.stringify(next)) > 4000) return false;
+    this.P = next;
+    if (this.room) this.room.presence(send).catch(e => console.warn('presence', e && e.code, e && e.message));
+    return true;
+  },
+  doc(path) { return this.db ? this.db.doc(path) : null; }
+};
+// one write at a time per document, latest value wins
+const DBQ = {};
+function dbPut(path, data) {
+  const q = DBQ[path] ||= { busy: false, next: null, waits: [] };
+  q.next = data;
+  return new Promise((res, rej) => { q.waits.push({ res, rej }); if (!q.busy) dbFlush(path); });
+}
+async function dbFlush(path) {
+  const q = DBQ[path]; q.busy = true;
+  while (q.next) {
+    const d = q.next, w = q.waits; q.next = null; q.waits = [];
+    let err = null;
+    for (let i = 0; i < 3; i++) {
+      try { await Net.db.doc(path).set(d); err = null; break; } catch (e) { err = e; if (!e || e.code !== 'unavailable') break; await sleep(500 + Math.random() * 600); }
+    }
+    w.forEach(x => err ? x.rej(err) : x.res());
+  }
+  q.busy = false;
+}
+async function dbGet(path) {
+  if (!Net.db) return null;
+  for (let i = 0; i < 3; i++) {
+    try { const s = await Net.db.doc(path).get(); return s.exists ? s.data() : null; } catch (e) { if (!e || e.code !== 'unavailable') return null; await sleep(500); }
+  }
+  return null;
+}
+
+/* ---- local adapter: same calls, over a tiny Node server (server.js) ---- */
+function LocalRT(cfg) {
+  const base = (cfg && cfg.base) || '', me = rid(16);
+  let P = {}, peers = Object.freeze([]), conn = false, pend = null, token = '', es = null, retry = 0, reopenT = 0, downSince = Date.now();
+  const peerFns = new Set(), connFns = new Set(), docFns = new Map(), map = new Map();
+  const post = (u, b) => fetch(base + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
+  const mk = (peer, presence, j) => { const p = { peer, by: null, isMe: peer === me, sameTab: peer === me, kind: 'viewer', guest: false, presence: Object.freeze(presence || {}), updatedAt: Date.now() }; Object.defineProperty(p, '__j', { value: j }); return Object.freeze(p); };
+  function emitPeers(joined, left, updated) {
+    peers = Object.freeze([...map.values()]);
+    const ch = { peers, joined, left, updated };
+    peerFns.forEach(f => { try { f(ch); } catch (e) { console.error(e); } });
+  }
+  function onFull(list) {
+    const joined = [], updated = [], seen = new Set();
+    for (const x of list) {
+      seen.add(x.peer); const old = map.get(x.peer);
+      if (old && old.__j === x.j) continue;
+      const p = mk(x.peer, x.presence, x.j); map.set(x.peer, p); (old ? updated : joined).push(p);
+    }
+    const left = [];
+    for (const [k, p] of map) if (!seen.has(k)) { map.delete(k); left.push(p); }
+    emitPeers(joined, left, updated);
+  }
+  function onOne(x) {
+    const old = map.get(x.peer); if (old && old.__j === x.j) return;
+    const p = mk(x.peer, x.presence, x.j); map.set(x.peer, p);
+    emitPeers(old ? [] : [p], [], old ? [p] : []);
+  }
+  function onLeft(x) { const old = map.get(x.peer); if (!old) return; map.delete(x.peer); emitPeers([], [old], []); }
+  function setConn(c) { if (c === conn) return; conn = c; if (!c) downSince = Date.now(); connFns.forEach(f => f(c)); }
+  const sendP = () => token && post('/k/presence', { peer: me, token, presence: P }).catch(() => { });
+  function open() {
+    clearTimeout(reopenT);
+    try { es && es.close(); } catch { }
+    es = new EventSource(base + '/k/events?peer=' + me);
+    es.addEventListener('hello', e => { token = JSON.parse(e.data).token; retry = 0; setConn(true); sendP(); docFns.forEach(fns => fns.forEach(f => f())); });
+    es.addEventListener('peers', e => onFull(JSON.parse(e.data)));
+    es.addEventListener('peer', e => onOne(JSON.parse(e.data)));
+    es.addEventListener('left', e => onLeft(JSON.parse(e.data)));
+    es.addEventListener('db', e => { const { path } = JSON.parse(e.data); docFns.forEach((fns, p) => { if (path === p || path.startsWith(p + '/')) fns.forEach(f => f()); }); });
+    es.onerror = () => {
+      setConn(false); token = '';
+      if (es.readyState === 2) { retry++; reopenT = setTimeout(open, Math.min(10000, 800 * 2 ** Math.min(retry, 4))); }
+    };
+  }
+  open();
+  setInterval(() => { if (!conn && Date.now() - downSince > 15000 && es && es.readyState !== 1) { downSince = Date.now(); open(); } }, 5000);
+  setInterval(() => { if (conn) sendP(); }, 240000);
+  W.addEventListener('online', () => { if (!conn) open(); });
+  const room = {
+    presence(patch) {
+      for (const k in patch) { if (patch[k] == null) delete P[k]; else P[k] = patch[k]; }
+      if (bytes(JSON.stringify(P)) > 4096) return Promise.reject({ code: 'invalid_argument', message: 'presence over 4 KiB' });
+      if (!pend) pend = setTimeout(() => { pend = null; sendP(); }, 25);
+      return Promise.resolve();
+    },
+    peers: () => peers,
+    onPeers(fn) { peerFns.add(fn); queueMicrotask(() => fn({ peers, joined: peers, left: [], updated: [] })); return () => peerFns.delete(fn); },
+    connected: () => conn,
+    onConnection(fn) { connFns.add(fn); queueMicrotask(() => fn(conn)); return () => connFns.delete(fn); },
+    emit: () => Promise.reject({ code: 'not_permitted', message: 'local' }),
+    on: () => () => { },
+    join: () => Promise.reject({ code: 'not_permitted', message: 'local' })
+  };
+  const snap = (path, d) => Object.freeze({ id: path.split('/').pop(), exists: d != null, data: () => d == null ? undefined : d, metadata: { fromCache: false, hasPendingWrites: false } });
+  const watch = (path, fn) => { if (!docFns.has(path)) docFns.set(path, new Set()); docFns.get(path).add(fn); return () => docFns.get(path)?.delete(fn); };
+  const docRef = path => ({
+    id: path.split('/').pop(), path,
+    get: () => post('/k/db', { op: 'get', path }).then(r => snap(path, r.data)),
+    set: data => post('/k/db', { op: 'set', path, data }).then(() => { }),
+    update: data => post('/k/db', { op: 'update', path, data }).then(r => { if (!r.ok) throw { code: 'invalid_argument', message: 'missing' }; }),
+    delete: () => post('/k/db', { op: 'delete', path }).then(() => { }),
+    onSnapshot(next, err) {
+      let last;
+      const pull = () => post('/k/db', { op: 'get', path }).then(r => { const j = JSON.stringify(r.data); if (j !== last) { last = j; next(snap(path, r.data)); } }).catch(e => err && err({ code: 'unavailable', message: String(e) }));
+      pull(); return watch(path, pull);
+    },
+    collection: sub => colRef(path + '/' + sub)
+  });
+  const colRef = path => ({
+    path, doc: id => docRef(path + '/' + (id || rid(20))),
+    add: data => { const r = docRef(path + '/' + rid(20)); return r.set(data).then(() => r); },
+    get: () => post('/k/db', { op: 'list', path }).then(r => { const docs = r.docs.map(d => snap(d.path, d.data)); return { docs, size: docs.length, empty: !docs.length, docChanges: () => [], metadata: { fromCache: false, hasPendingWrites: false } }; }),
+    onSnapshot(next) { const pull = () => this.get().then(next); pull(); return watch(path, pull); },
+    where() { return this; }, orderBy() { return this; }, limit() { return this; }
+  });
+  const db = { doc: docRef, collection: colRef };
+  const user = {
+    me: async () => ({ id: null, name: '', avatarUrl: '', color: '#888', email: null, isOwner: false, canEdit: true }),
+    id: async () => null, name: async () => '', can: async () => true, isOwner: async () => false, canEdit: async () => true, profiles: async () => ({}), search: async () => []
+  };
+  return { use: async n => ({ room, db, user })[n] || null };
+}
+
+/* ================= code editor with highlighting ================= */
+const KW = {
+  js: 'break case catch class const continue default delete do else export extends finally for function if import in instanceof let new of return switch throw try typeof var void while yield async await true false null undefined this',
+  py: 'and as assert break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield',
+  cs: 'abstract as base bool break byte case catch char class const continue decimal default do double else enum false float for foreach if in int interface internal is long namespace new null object out override private protected public readonly ref return sealed short static string struct switch this throw true try typeof uint using var virtual void while',
+  cpp: 'auto bool break case catch char class const continue default delete do double else enum false float for if include int long namespace new nullptr private protected public return short signed sizeof static struct switch template this throw true try typedef unsigned using void while',
+  java: 'abstract boolean break byte case catch char class continue default do double else enum extends false final finally float for if implements import instanceof int interface long new null package private protected public return short static super switch this throw true try void while',
+  pseudo: 'pokud jinak když dokud pro od do opakuj krát funkce vrať vrat vypiš vypis načti nacti a nebo ne pravda nepravda konec tak pak'
+};
+const BI = {
+  js: 'vpred vpřed vzad vpravo vlevo barva tloustka tloušťka kruh zvedni poloz polož skoc skoč napis napiš opakuj nahoda náhoda vypis vypiš smer console Math String Number Array Object JSON parseInt parseFloat',
+  py: 'print range len input int str float list dict set abs min max sum sorted',
+  cs: 'Console WriteLine ReadLine Math List Dictionary Random', cpp: 'std cout cin endl vector string map printf',
+  java: 'System out println String Math Scanner ArrayList', pseudo: ''
+};
+const KWS = {}, BIS = {};
+for (const l in KW) { KWS[l] = new Set(KW[l].split(' ')); BIS[l] = new Set(BI[l].split(' ').filter(Boolean)); }
+const COM = { py: '#[^\\n]*', pseudo: '\\/\\/[^\\n]*|#[^\\n]*' };
+const TOKRE = {};
+function tokRe(lang) {
+  return TOKRE[lang] ||= new RegExp('(' + (COM[lang] || '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?(?:\\*\\/|$)') + ')|("(?:\\\\[\\s\\S]|[^"\\\\\\n])*"?|\'(?:\\\\[\\s\\S]|[^\'\\\\\\n])*\'?|`(?:\\\\[\\s\\S]|[^`\\\\])*`?)|(\\b\\d+(?:\\.\\d+)?\\b)|([A-Za-z_$\\u00C0-\\u024F][\\w$\\u00C0-\\u024F]*)', 'g');
+}
+function tokenize(src, lang) {
+  const re = tokRe(lang), out = []; let last = 0, m;
+  const kw = KWS[lang] || KWS.js, bi = BIS[lang] || BIS.js;
+  re.lastIndex = 0;
+  while ((m = re.exec(src))) {
+    if (m.index > last) out.push(['', src.slice(last, m.index)]);
+    let c = '';
+    if (m[1]) c = 't-c'; else if (m[2]) c = 't-s'; else if (m[3]) c = 't-n';
+    else if (m[4]) {
+      if (kw.has(m[4])) c = 't-k'; else if (bi.has(m[4])) c = 't-b';
+      else { const rest = src.slice(re.lastIndex, re.lastIndex + 40).match(/^\s*\(/); if (rest) c = 't-f'; }
+    }
+    out.push([c, m[0]]); last = re.lastIndex;
+    if (m[0] === '') re.lastIndex++;
+  }
+  if (last < src.length) out.push(['', src.slice(last)]);
+  return out;
+}
+function hlLines(src, lang, marks, err) {
+  const lines = [[]];
+  for (const [c, t] of tokenize(src, lang)) {
+    const parts = t.split('\n');
+    parts.forEach((p, i) => { if (i) lines.push([]); if (p) lines[lines.length - 1].push(c ? `<span class="${c}">${esc(p)}</span>` : esc(p)); });
+  }
+  return lines.map((l, i) => `<span style="display:block;min-height:1.6em" class="${marks && marks.has(i) ? 'ln-add' : ''}${i === err ? ' ln-err' : ''}">${l.join('')}</span>`).join('');
+}
+function CodeEd(host, o = {}) {
+  let lang = o.lang || 'js', val = o.value || '', marks = o.marks || null, err = -1;
+  const ro = !!o.readOnly;
+  host.className = 'ced' + (ro ? ' ro' : '');
+  host.innerHTML = `<div class="ced-gut" aria-hidden="true"></div><div class="ced-main"><pre class="ced-hl"${ro ? '' : ' aria-hidden="true"'}></pre>${ro ? '' : '<textarea class="ced-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Editor kódu (Esc a Tab opustí editor)"></textarea>'}</div>`;
+  const gut = host.querySelector('.ced-gut'), hl = host.querySelector('.ced-hl'), ta = host.querySelector('textarea');
+  function paint() {
+    hl.innerHTML = hlLines(val, lang, marks, err);
+    const n = val.split('\n').length; let g = ''; for (let i = 1; i <= n; i++) g += i + '\n';
+    gut.textContent = g;
+    if (ta) sync();
+  }
+  function sync() { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; gut.scrollTop = ta.scrollTop; }
+  function insert(text) {
+    ta.focus();
+    if (!document.execCommand || !document.execCommand('insertText', false, text)) ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end');
+    val = ta.value; paint(); o.onChange && o.onChange(val);
+  }
+  if (ta) {
+    ta.value = val;
+    let escaped = false;
+    ta.addEventListener('input', () => { val = ta.value; err = -1; paint(); o.onChange && o.onChange(val); });
+    ta.addEventListener('scroll', sync);
+    ta.addEventListener('blur', () => { escaped = false; });
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { escaped = true; return; }
+      if (e.key === 'Tab' && !escaped && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        const s = ta.selectionStart, en = ta.selectionEnd, v = ta.value;
+        if (s === en && !e.shiftKey) return insert('  ');
+        const ls = v.lastIndexOf('\n', s - 1) + 1, block = v.slice(ls, en);
+        const nb = e.shiftKey ? block.replace(/^ {1,2}/gm, '') : block.replace(/^/gm, '  ');
+        ta.setSelectionRange(ls, en); insert(nb); ta.setSelectionRange(ls, ls + nb.length);
+        return;
+      }
+      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
+        const s = ta.selectionStart, v = ta.value, ls = v.lastIndexOf('\n', s - 1) + 1;
+        const line = v.slice(ls, s), ind = line.match(/^\s*/)[0], prevCh = line.trimEnd().slice(-1), nextCh = v[ta.selectionEnd];
+        const opens = '{[('.includes(prevCh) || (prevCh === ':' && (lang === 'py' || lang === 'pseudo'));
+        e.preventDefault();
+        if (opens && '}])'.includes(nextCh || '')) { insert('\n' + ind + '  \n' + ind); const p = ls + line.length + 1 + ind.length + 2; ta.setSelectionRange(p, p); }
+        else insert('\n' + ind + (opens ? '  ' : ''));
+      }
+    });
+  }
+  paint();
+  return {
+    el: host,
+    get value() { return val; },
+    set value(v) { val = String(v ?? ''); if (ta) ta.value = val; err = -1; paint(); },
+    setLang(l) { lang = l; paint(); },
+    setMarks(m) { marks = m; paint(); },
+    markErr(line) { err = line; paint(); },
+    focus() { ta && ta.focus(); },
+    disable(d) { if (ta) ta.readOnly = !!d; host.style.opacity = d ? .75 : ''; }
+  };
+}
+
+/* ================= blocks (Blockly, loaded on demand) ================= */
+const BLV = '13.5.0';
+const BLSRC = [[`https://cdn.jsdelivr.net/npm/blockly@${BLV}/blockly.min.js`, `https://unpkg.com/blockly@${BLV}/blockly.min.js`, 'vendor/blockly/blockly.min.js'],
+[`https://cdn.jsdelivr.net/npm/blockly@${BLV}/msg/cs.js`, `https://unpkg.com/blockly@${BLV}/msg/cs.js`, 'vendor/blockly/msg/cs.js']];
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = res; s.onerror = () => { s.remove(); rej(new Error(src)); }; document.head.append(s); });
+}
+async function loadAny(list) { for (const u of list) { try { await loadScript(u); return true; } catch { } } throw new Error('Nepodařilo se načíst bloky'); }
+const PENS = [['černá', '#1d1830'], ['červená', '#e8363a'], ['oranžová', '#fb7a29'], ['žlutá', '#f2b705'], ['zelená', '#1f9e5a'], ['modrá', '#2f6df6'], ['fialová', '#8a3fe0'], ['růžová', '#ff2e7e'], ['hnědá', '#8a5a2b'], ['šedá', '#8a8494'], ['bílá', '#ffffff']];
+const Blocks = {
+  p: null, ok: false,
+  load() {
+    return this.p ||= (async () => { await loadAny(BLSRC[0]); try { await loadAny(BLSRC[1]); } catch { } this.setup(); this.ok = true; })().catch(e => { this.p = null; throw e; });
+  },
+  setup() {
+    const B = W.Blockly, T = '#2f9e6e', O = '#5b67a5';
+    const sw = c => ({ src: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"><rect x="1" y="1" width="16" height="16" rx="4" fill="${c}" stroke="#1d1830" stroke-width="1.5"/></svg>`), width: 18, height: 18, alt: '' });
+    const st = (type, msg, args, extra = {}) => ({ type, message0: msg, args0: args, previousStatement: null, nextStatement: null, colour: T, inputsInline: true, ...extra });
+    const num = n => ({ type: 'input_value', name: n, check: 'Number' });
+    B.common.defineBlocksWithJsonArray([
+      st('k_vpred', 'jdi vpřed o %1', [num('N')], { tooltip: 'Želva jde rovně a kreslí čáru.' }),
+      st('k_vzad', 'couvni o %1', [num('N')]),
+      st('k_vpravo', 'otoč se vpravo o %1 °', [num('N')]),
+      st('k_vlevo', 'otoč se vlevo o %1 °', [num('N')]),
+      st('k_smer', 'natoč se na %1 °', [num('N')]),
+      st('k_barva', 'barva pera %1', [{ type: 'field_dropdown', name: 'C', options: PENS.map(([n, c]) => [{ ...sw(c), alt: n }, c]) }]),
+      st('k_tloustka', 'tloušťka pera %1', [num('N')]),
+      st('k_kruh', 'kruh o poloměru %1 %2', [num('N'), { type: 'field_dropdown', name: 'F', options: [['obrys', '0'], ['vyplněný', '1']] }]),
+      st('k_pero', 'pero %1', [{ type: 'field_dropdown', name: 'P', options: [['polož', '1'], ['zvedni', '0']] }]),
+      st('k_skoc', 'skoč na x %1 y %2', [num('X'), num('Y')]),
+      st('k_napis', 'napiš na plátno %1', [{ type: 'input_value', name: 'T' }]),
+      { ...st('k_vypis', 'vypiš %1', [{ type: 'input_value', name: 'T' }]), colour: O }
+    ]);
+    const G = W.javascript.javascriptGenerator, Ord = W.javascript.Order;
+    const v = (b, n, d = '0') => G.valueToCode(b, n, Ord.NONE) || d;
+    G.addReservedWords('vpred,vzad,vpravo,vlevo,smer,barva,tloustka,kruh,zvedni,poloz,skoc,napis,opakuj,nahoda,vypis,__lim');
+    Object.assign(G.forBlock, {
+      k_vpred: b => `vpred(${v(b, 'N')});\n`, k_vzad: b => `vzad(${v(b, 'N')});\n`, k_vpravo: b => `vpravo(${v(b, 'N')});\n`, k_vlevo: b => `vlevo(${v(b, 'N')});\n`,
+      k_smer: b => `smer(${v(b, 'N')});\n`, k_barva: b => `barva(${JSON.stringify(b.getFieldValue('C'))});\n`, k_tloustka: b => `tloustka(${v(b, 'N', '1')});\n`,
+      k_kruh: b => `kruh(${v(b, 'N')}, ${b.getFieldValue('F') === '1'});\n`, k_pero: b => b.getFieldValue('P') === '1' ? 'poloz();\n' : 'zvedni();\n',
+      k_skoc: b => `skoc(${v(b, 'X')}, ${v(b, 'Y')});\n`, k_napis: b => `napis(${v(b, 'T', "''")});\n`, k_vypis: b => `vypis(${v(b, 'T', "''")});\n`
+    });
+    G.INFINITE_LOOP_TRAP = 'if (--__lim < 0) throw new Error("Nekonečná smyčka?");\n';
+    this.theme = B.Theme.defineTheme('kodofon', {
+      name: 'kodofon', base: B.Themes.Classic,
+      componentStyles: { workspaceBackgroundColour: '#fffdf9', toolboxBackgroundColour: '#1d1830', toolboxForegroundColour: '#ffffff', flyoutBackgroundColour: '#2d2742', flyoutForegroundColour: '#ffffff', flyoutOpacity: 0.97, scrollbarColour: '#b9b0c6', scrollbarOpacity: 0.8, insertionMarkerColour: '#1d1830', insertionMarkerOpacity: 0.3 },
+      fontStyle: { family: 'Nunito, system-ui, sans-serif', weight: '800', size: 12 }, startHats: false
+    });
+    const n = x => ({ shadow: { type: 'math_number', fields: { NUM: x } } }), t = x => ({ shadow: { type: 'text', fields: { TEXT: x } } });
+    this.toolbox = {
+      kind: 'categoryToolbox', contents: [
+        { kind: 'category', name: 'Želva', colour: T, contents: [{ kind: 'block', type: 'k_vpred', inputs: { N: n(50) } }, { kind: 'block', type: 'k_vzad', inputs: { N: n(50) } }, { kind: 'block', type: 'k_vpravo', inputs: { N: n(90) } }, { kind: 'block', type: 'k_vlevo', inputs: { N: n(90) } }, { kind: 'block', type: 'k_barva' }, { kind: 'block', type: 'k_tloustka', inputs: { N: n(4) } }, { kind: 'block', type: 'k_kruh', inputs: { N: n(40) } }, { kind: 'block', type: 'k_pero' }, { kind: 'block', type: 'k_skoc', inputs: { X: n(0), Y: n(0) } }, { kind: 'block', type: 'k_smer', inputs: { N: n(0) } }, { kind: 'block', type: 'k_napis', inputs: { T: t('Ahoj') } }] },
+        { kind: 'category', name: 'Výpis a text', colour: O, contents: [{ kind: 'block', type: 'k_vypis', inputs: { T: t('Ahoj!') } }, { kind: 'block', type: 'text' }, { kind: 'block', type: 'text_join' }, { kind: 'block', type: 'text_length', inputs: { VALUE: t('abc') } }] },
+        { kind: 'category', name: 'Cykly', categorystyle: 'loop_category', contents: [{ kind: 'block', type: 'controls_repeat_ext', inputs: { TIMES: n(4) } }, { kind: 'block', type: 'controls_for', inputs: { FROM: n(1), TO: n(10), BY: n(1) } }, { kind: 'block', type: 'controls_whileUntil' }, { kind: 'block', type: 'controls_forEach' }, { kind: 'block', type: 'controls_flow_statements' }] },
+        { kind: 'category', name: 'Logika', categorystyle: 'logic_category', contents: [{ kind: 'block', type: 'controls_if' }, { kind: 'block', type: 'logic_compare' }, { kind: 'block', type: 'logic_operation' }, { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' }] },
+        { kind: 'category', name: 'Matematika', categorystyle: 'math_category', contents: [{ kind: 'block', type: 'math_number', fields: { NUM: 10 } }, { kind: 'block', type: 'math_arithmetic', inputs: { A: n(1), B: n(1) } }, { kind: 'block', type: 'math_random_int', inputs: { FROM: n(1), TO: n(6) } }, { kind: 'block', type: 'math_modulo', inputs: { DIVIDEND: n(10), DIVISOR: n(3) } }, { kind: 'block', type: 'math_single', inputs: { NUM: n(9) } }, { kind: 'block', type: 'math_round', inputs: { NUM: n(3.1) } }, { kind: 'block', type: 'math_number_property', inputs: { NUMBER_TO_CHECK: n(0) } }] },
+        { kind: 'category', name: 'Seznamy', categorystyle: 'list_category', contents: [{ kind: 'block', type: 'lists_create_with' }, { kind: 'block', type: 'lists_getIndex' }, { kind: 'block', type: 'lists_length' }, { kind: 'block', type: 'lists_repeat', inputs: { NUM: n(5) } }] },
+        { kind: 'sep' },
+        { kind: 'category', name: 'Proměnné', categorystyle: 'variable_category', custom: 'VARIABLE' },
+        { kind: 'category', name: 'Funkce', categorystyle: 'procedure_category', custom: 'PROCEDURE' }
+      ]
+    };
+  },
+  inject(div, o = {}) {
+    const B = W.Blockly, ro = !!o.readOnly;
+    div.innerHTML = '';
+    const ws = B.inject(div, {
+      toolbox: ro ? undefined : this.toolbox, theme: this.theme, renderer: 'zelos', readOnly: ro, trashcan: false, sounds: false, comments: false,
+      move: { scrollbars: !ro, drag: true, wheel: false },
+      zoom: { controls: false, wheel: !ro, startScale: ro ? 0.6 : 0.75, maxScale: ro ? 0.75 : 2, minScale: 0.3, scaleSpeed: 1.15 },
+      grid: ro ? undefined : { spacing: 26, length: 2.5, colour: '#e6dfe9', snap: false },
+      media: 'vendor/blockly/media/'
+    });
+    if (o.json) { try { B.serialization.workspaces.load(o.json, ws); } catch (e) { console.warn('blocks load', e); } }
+    if (ro) this.fit(ws, div);
+    return ws;
+  },
+  fit(ws, div) {
+    const B = W.Blockly; const bb = ws.getBlocksBoundingBox();
+    const h = bb && isFinite(bb.bottom - bb.top) ? (bb.bottom - bb.top) * ws.scale + 50 : 120;
+    div.style.height = clamp(Math.round(h), 110, 460) + 'px';
+    B.svgResize(ws);
+    try { ws.zoomToFit(); } catch { ws.scrollCenter(); }
+  },
+  save(ws) { return W.Blockly.serialization.workspaces.save(ws); },
+  code(ws) { return 'var __lim = 200000;\n' + W.javascript.javascriptGenerator.workspaceToCode(ws); },
+  count(ws) { return ws.getAllBlocks(false).filter(b => !b.isShadow()).length; },
+  starter() {
+    return { blocks: { languageVersion: 0, blocks: [{ type: 'controls_repeat_ext', x: 30, y: 30, inputs: { TIMES: { shadow: { type: 'math_number', fields: { NUM: 4 } } }, DO: { block: { type: 'k_vpred', inputs: { N: { shadow: { type: 'math_number', fields: { NUM: 100 } } } }, next: { block: { type: 'k_vpravo', inputs: { N: { shadow: { type: 'math_number', fields: { NUM: 90 } } } } } } } } } }] } };
+  }
+};
+// a block editor area that loads Blockly lazily and reports changes
+function BlockArea(div, o = {}) {
+  div.classList.add('blk'); if (o.readOnly) div.classList.add('ro');
+  div.innerHTML = '<div class="msg">Načítám bloky…</div>';
+  const api = { ws: null, ready: null, json: o.json || null };
+  api.ready = Blocks.load().then(() => {
+    if (!div.isConnected) return;
+    api.ws = Blocks.inject(div, { readOnly: o.readOnly, json: o.json });
+    if (!o.readOnly) {
+      const fire = debounce(() => o.onChange && o.onChange(api), 350);
+      api.ws.addChangeListener(e => { if (!e.isUiEvent) fire(); });
+      const ro = new ResizeObserver(() => { if (api.ws && div.isConnected) W.Blockly.svgResize(api.ws); });
+      ro.observe(div); api.ro = ro;
+    }
+    return api;
+  }).catch(() => { div.innerHTML = '<div class="msg">Bloky se nepodařilo načíst. Zkontroluj připojení a zkus stránku obnovit.</div>'; });
+  api.save = () => api.ws ? Blocks.save(api.ws) : api.json;
+  api.code = () => api.ws ? Blocks.code(api.ws) : '';
+  api.count = () => api.ws ? Blocks.count(api.ws) : 0;
+  api.dispose = () => { try { api.ro && api.ro.disconnect(); api.ws && api.ws.dispose(); } catch { } api.ws = null; };
+  return api;
+}
+
+/* ================= code runner (Web Worker) + turtle paper ================= */
+const WSRC = `
+let T, cmds, logs, rnd;
+const MAXC = 30000, MAXL = 400;
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function fmt(v){try{if(typeof v==='string')return v;if(typeof v==='function')return '[funkce]';if(v===undefined)return 'undefined';if(typeof v==='number'||typeof v==='boolean'||v===null)return String(v);const s=JSON.stringify(v);return s===undefined?String(v):s;}catch(e){return String(v);}}
+const N=v=>{v=Number(v);return Number.isFinite(v)?v:0;};
+function line(x1,y1,x2,y2){if(cmds.length<MAXC)cmds.push([0,x1,y1,x2,y2,T.c,T.w]);}
+const api={
+ vpred(n){n=N(n);const r=T.a*Math.PI/180,nx=T.x+Math.sin(r)*n,ny=T.y+Math.cos(r)*n;if(T.p)line(T.x,T.y,nx,ny);T.x=nx;T.y=ny;},
+ vzad(n){api.vpred(-N(n));},
+ vpravo(d){T.a+=N(d);}, vlevo(d){T.a-=N(d);}, smer(d){T.a=N(d);},
+ zvedni(){T.p=false;}, poloz(){T.p=true;},
+ barva(c){T.c=String(c).slice(0,40);},
+ tloustka(w){T.w=Math.max(0.5,Math.min(60,N(w)||1));},
+ kruh(r,f){r=Math.abs(N(r));if(cmds.length<MAXC)cmds.push([1,T.x,T.y,r,T.c,T.w,f?1:0]);},
+ skoc(x,y){T.x=N(x);T.y=N(y);},
+ napis(t){if(cmds.length<MAXC)cmds.push([2,T.x,T.y,fmt(t).slice(0,80),T.c,T.w]);},
+ opakuj(n,f){n=Math.min(N(n),1e6);for(let i=0;i<n;i++)f(i);},
+ nahoda(a,b){a=Math.ceil(N(a));b=Math.floor(N(b));if(b<a){const x=a;a=b;b=x;}return a+Math.floor(rnd()*(b-a+1));},
+ vypis(...a){if(logs.length<MAXL)logs.push(a.map(fmt).join(' '));else if(logs.length===MAXL)logs.push('… další výpisy jsou zkrácené');}
+};
+const AL={forward:'vpred',fd:'vpred',back:'vzad',bk:'vzad',right:'vpravo',rt:'vpravo',left:'vlevo',lt:'vlevo',penup:'zvedni',pu:'zvedni',pendown:'poloz',pd:'poloz',color:'barva',pencolor:'barva',width:'tloustka',pensize:'tloustka',circle:'kruh',jump:'skoc',write:'napis',repeat:'opakuj',print:'vypis',setheading:'smer','vpřed':'vpred','tloušťka':'tloustka','skoč':'skoc','napiš':'napis','náhoda':'nahoda','vypiš':'vypis','polož':'poloz','směr':'smer'};
+for(const k in AL)api[k]=api[AL[k]];
+const names=Object.keys(api);
+function same(a,b){if(typeof a==='number'&&typeof b==='number')return Math.abs(a-b)<1e-9||(Number.isNaN(a)&&Number.isNaN(b));try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return false;}}
+function errInfo(x){const m=String(x&&x.stack||'').match(/<anonymous>:(\\d+):(\\d+)/);return{err:(x&&x.message)?String(x.message):String(x),line:m?(+m[1]-2):0};}
+onmessage=e=>{
+ const d=e.data;T={x:0,y:0,a:0,p:true,c:'#1d1830',w:3};cmds=[];logs=[];rnd=mulberry((d.seed>>>0)||1);Math.random=rnd;
+ const con={log:api.vypis,info:api.vypis,warn:api.vypis,error:api.vypis};
+ if(d.type==='test'){
+  let f;
+  try{f=new Function(...names,'console',d.code+'\\n;return typeof '+d.fn+'==="function"?'+d.fn+':undefined;')(...names.map(k=>api[k]),con);}
+  catch(x){postMessage(Object.assign({logs},errInfo(x)));return;}
+  if(!f){postMessage({logs,err:'Nenašel jsem funkci '+d.fn+'(). Nepřejmenoval jsi ji?'});return;}
+  const res=d.tests.map(([args,exp])=>{try{const got=f(...JSON.parse(JSON.stringify(args)));return{ok:same(got,exp),got:fmt(got)};}catch(x){return{ok:false,got:'chyba: '+(x&&x.message||x)};}});
+  postMessage({logs,res});return;
+ }
+ let out={};
+ try{new Function(...names,'console',d.code)(...names.map(k=>api[k]),con);}catch(x){out=errInfo(x);}
+ postMessage(Object.assign(out,{cmds,logs,t:{x:T.x,y:T.y,a:T.a}}));
+};`;
+let WURL = null;
+function work(msg, timeout = 1500) {
+  return new Promise(res => {
+    let w;
+    try { WURL ||= URL.createObjectURL(new Blob([WSRC], { type: 'text/javascript' })); w = new Worker(WURL); }
+    catch { res({ cmds: [], logs: [], err: 'Spouštění kódu tady není dostupné.' }); return; }
+    let done = false;
+    const fin = r => { if (done) return; done = true; clearTimeout(tm); w.terminate(); res(r); };
+    const tm = setTimeout(() => fin({ cmds: [], logs: [], err: 'Program běžel moc dlouho. Nemáš tam nekonečnou smyčku?', timeout: true }), timeout);
+    w.onmessage = e => fin(e.data);
+    w.onerror = e => { e.preventDefault && e.preventDefault(); fin({ cmds: [], logs: [], err: e.message || 'Chyba v programu' }); };
+    w.postMessage(msg);
+  });
+}
+const runCode = (code, seed = 7, timeout = 1500) => work({ code, seed }, timeout);
+const runTests = (code, fn, tests) => work({ type: 'test', code, fn, tests, seed: 3 }, 2500);
+
+function Paper(host) {
+  host.classList.add('paper');
+  host.innerHTML = '<canvas aria-label="Plátno želví grafiky" role="img"></canvas>';
+  const cv = host.firstChild, ctx = cv.getContext('2d');
+  let res = null, n = 0, raf = 0, note = '';
+  function size() { const r = host.getBoundingClientRect(), d = Math.min(W.devicePixelRatio || 1, 2); const w = Math.max(50, Math.round(r.width * d)); if (cv.width !== w) { cv.width = w; cv.height = w; } }
+  function draw() {
+    size();
+    const w = cv.width, s = w / 400;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0, 0, w, w);
+    ctx.strokeStyle = '#efe8ee'; ctx.lineWidth = 1;
+    for (let g = 50; g < 400; g += 50) { ctx.beginPath(); ctx.moveTo(g * s, 0); ctx.lineTo(g * s, w); ctx.moveTo(0, g * s); ctx.lineTo(w, g * s); ctx.stroke(); }
+    ctx.strokeStyle = '#e0d6df'; ctx.beginPath(); ctx.moveTo(200 * s, 0); ctx.lineTo(200 * s, w); ctx.moveTo(0, 200 * s); ctx.lineTo(w, 200 * s); ctx.stroke();
+    ctx.setTransform(s, 0, 0, -s, w / 2, w / 2);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const C = res ? res.cmds : [];
+    let tx = 0, ty = 0, ta = 0;
+    for (let i = 0; i < Math.min(n, C.length); i++) {
+      const c = C[i];
+      ctx.strokeStyle = ctx.fillStyle = c[0] === 0 ? c[5] : c[4];
+      if (c[0] === 0) { ctx.lineWidth = c[6]; ctx.beginPath(); ctx.moveTo(c[1], c[2]); ctx.lineTo(c[3], c[4]); ctx.stroke(); tx = c[3]; ty = c[4]; ta = Math.atan2(c[3] - c[1], c[4] - c[2]) * 180 / Math.PI; }
+      else if (c[0] === 1) { ctx.lineWidth = c[5]; ctx.beginPath(); ctx.arc(c[1], c[2], c[3], 0, Math.PI * 2); c[6] ? ctx.fill() : ctx.stroke(); tx = c[1]; ty = c[2]; }
+      else if (c[0] === 2) { ctx.save(); ctx.translate(c[1], c[2]); ctx.scale(1, -1); ctx.font = `800 ${clamp(10 + c[5] * 3, 12, 60)}px Nunito, sans-serif`; ctx.fillText(c[3], 0, 0); ctx.restore(); tx = c[1]; ty = c[2]; }
+    }
+    if (res && n >= C.length && res.t) { tx = res.t.x; ty = res.t.y; ta = res.t.a; }
+    if (res) turtle(tx, ty, ta);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (note) { ctx.fillStyle = '#6f6779'; ctx.font = `800 ${Math.round(w / 22)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(note, w / 2, w / 2 + w / 60); ctx.textAlign = 'start'; }
+  }
+  function turtle(x, y, a) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-a * Math.PI / 180);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#1d1830';
+    ctx.fillStyle = '#7cd67c'; for (const [lx, ly] of [[-6, 5], [6, 5], [-6, -5], [6, -5]]) { ctx.beginPath(); ctx.arc(lx, ly, 2.8, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 10, 3.6, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2f9e6e'; ctx.beginPath(); ctx.ellipse(0, 0, 7, 8.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  const ro = new ResizeObserver(() => draw()); ro.observe(host);
+  function anim(from) {
+    cancelAnimationFrame(raf);
+    const total = res.cmds.length; n = from;
+    const step = Math.max(1, Math.ceil((total - from) / 110));
+    const f = () => { n = Math.min(total, n + step); draw(); if (n < total) raf = requestAnimationFrame(f); };
+    if (W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches) { n = total; draw(); } else f();
+  }
+  return {
+    el: host,
+    show(r, o = {}) {
+      const old = res; res = r; note = '';
+      if (!r.cmds.length) { n = 0; draw(); return; }
+      if (o.animate === false) { cancelAnimationFrame(raf); n = r.cmds.length; draw(); return; }
+      let from = 0;
+      if (o.diff && old) { const a = old.cmds, b = r.cmds; while (from < a.length && from < b.length && JSON.stringify(a[from]) === JSON.stringify(b[from])) from++; }
+      anim(from);
+    },
+    note(t) { note = t; res = null; n = 0; cancelAnimationFrame(raf); draw(); },
+    clear() { res = null; n = 0; note = ''; cancelAnimationFrame(raf); draw(); },
+    destroy() { cancelAnimationFrame(raf); ro.disconnect(); }
+  };
+}
+// console + paper output panel
+function RunPanel(host, o = {}) {
+  host.className = 'run';
+  host.innerHTML = `<div><div class="lbl">Výpis</div><div class="cons" aria-live="polite"><span class="i">Zatím nic. Spusť program.</span></div></div><div><div class="lbl">Plátno</div><div class="pp"></div></div>`;
+  const cons = host.querySelector('.cons'), paper = Paper(host.querySelector('.pp'));
+  paper.note(o.note || 'Želva čeká');
+  return {
+    paper,
+    async run(code, seed, ed) {
+      cons.innerHTML = '<span class="i">Běží…</span>';
+      const r = await runCode(code, seed);
+      cons.innerHTML = '';
+      if (r.logs && r.logs.length) cons.textContent = r.logs.join('\n') + '\n';
+      if (r.err) { const s = document.createElement('span'); s.className = 'e'; s.textContent = 'Chyba' + (r.line > 0 ? ' na řádku ' + r.line : '') + ': ' + r.err; cons.append(s); if (ed && r.line > 0) ed.markErr(r.line - 1); }
+      if (!r.err && !(r.logs || []).length) cons.innerHTML = '<span class="i">Program doběhl bez výpisu.</span>';
+      if (r.cmds && r.cmds.length) paper.show(r); else paper.note(r.err ? 'Nic nenakresleno' : 'Bez kreslení');
+      return r;
+    },
+    destroy() { paper.destroy(); }
+  };
+}
+
+/* ================= illustrations ================= */
+function heroArt() {
+  const R = 158, cx = 280, cy = 222, ids = [0, 4, 2, 9, 6];
+  const pos = ids.map((_, k) => { const a = (-90 + k * 72) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  const arrows = ids.map((_, k) => { const a = -90 + k * 72 + 36, rad = a * Math.PI / 180; return `<path d="M-9 -8L4 0-9 8" transform="translate(${(cx + R * Math.cos(rad)).toFixed(1)} ${(cy + R * Math.sin(rad)).toFixed(1)}) rotate(${a + 90})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`; }).join('');
+  const avs = ids.map((id, k) => `<g transform="translate(${(pos[k][0] - 40).toFixed(1)} ${(pos[k][1] - 42).toFixed(1)}) scale(1.25)"><g class="b${k % 3 + 1}">${avatarInner(id)}</g></g>`).join('');
+  const bars = [[60, '#8338ec'], [92, '#3a86ff'], [44, '#ff2e7e'], [110, '#06d6a0'], [74, '#ffbe0b'], [52, '#3a86ff']];
+  const code = bars.map(([w, c], i) => `<rect x="${212 + (i % 3 === 2 ? 14 : 0)}" y="${196 + i * 15}" width="${w}" height="8" rx="4" fill="${c}"/>`).join('');
+  const bubble = (x, y, t, w) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="40" rx="14" fill="#fff" stroke="#1d1830" stroke-width="3.5"/><path d="M18 38l-6 12 16-12" fill="#fff" stroke="#1d1830" stroke-width="3.5" stroke-linejoin="round"/><rect x="12" y="34" width="20" height="5" fill="#fff"/><text x="${w / 2}" y="27" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="600" font-size="19" fill="#1d1830">${t}</text></g>`;
+  return `<svg viewBox="0 0 560 450" role="img" aria-label="Postavičky si dokola posílají kód">
+  <circle cx="${cx}" cy="${cy}" r="214" fill="var(--bg2)"/>
+  <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#ffffff" stroke-width="5" stroke-dasharray="2 16" stroke-linecap="round" opacity=".9"/>
+  ${arrows}
+  <g transform="rotate(-6 ${cx} ${cy})">
+    <rect x="186" y="150" width="188" height="150" rx="18" fill="#1d1830" transform="translate(6 8)"/>
+    <rect x="186" y="150" width="188" height="150" rx="18" fill="#fffdf9" stroke="#1d1830" stroke-width="4"/>
+    <path d="M186 168a18 18 0 0 1 18-18h152a18 18 0 0 1 18 18v10H186z" fill="#1d1830"/>
+    <circle cx="204" cy="165" r="4.5" fill="#ff5b3a"/><circle cx="218" cy="165" r="4.5" fill="#ffd23f"/><circle cx="232" cy="165" r="4.5" fill="#06d6a0"/>
+    ${code}
+  </g>
+  ${avs}
+  ${bubble(20, 58, '{ }', 70)}${bubble(452, 100, 'for', 72)}${bubble(18, 300, 'if', 56)}
+  <g transform="translate(480 392) scale(.8)">
+    <path d="M0 -40L11 -6 47 -6 18 15 29 50 0 29-29 50-18 15-47 -6-11 -6z" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linejoin="round"/>
+    <g transform="translate(29 50) rotate(-38)"><circle cx="-6" cy="4" r="3.6" fill="#7cd67c" stroke="#1d1830" stroke-width="2"/><circle cx="6" cy="4" r="3.6" fill="#7cd67c" stroke="#1d1830" stroke-width="2"/><circle cx="-6" cy="-6" r="3.6" fill="#7cd67c" stroke="#1d1830" stroke-width="2"/><circle cx="6" cy="-6" r="3.6" fill="#7cd67c" stroke="#1d1830" stroke-width="2"/><circle cx="0" cy="-13" r="4.4" fill="#7cd67c" stroke="#1d1830" stroke-width="2"/><ellipse cx="0" cy="0" rx="9" ry="11" fill="#2f9e6e" stroke="#1d1830" stroke-width="2.4"/></g>
+  </g>
+</svg>`;
+}
+function modeArt(k) {
+  const K = '#1d1830', card = (x, y, c1, c2) => `<g transform="translate(${x} ${y})"><rect width="54" height="44" rx="9" fill="#fffdf9" stroke="${K}" stroke-width="3"/><rect x="9" y="11" width="26" height="6" rx="3" fill="${c1}"/><rect x="15" y="22" width="30" height="6" rx="3" fill="${c2}"/><rect x="9" y="33" width="18" height="5" rx="2.5" fill="${c1}"/></g>`;
+  const arr = (x, y) => `<path d="M${x} ${y}h18m-7-7l7 7-7 7" fill="none" stroke="${K}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const av = (i, x, y, s = .55) => `<g transform="translate(${x} ${y}) scale(${s})">${avatarInner(i)}</g>`;
+  const bub = (x, y, w, ln = true) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="34" rx="12" fill="#fff" stroke="${K}" stroke-width="3"/>${ln && w > 40 ? `<rect x="10" y="10" width="${w - 26}" height="5" rx="2.5" fill="#c9c0d3"/><rect x="10" y="19" width="${w - 38}" height="5" rx="2.5" fill="#c9c0d3"/>` : ''}</g>`;
+  const A = {
+    relay: `${card(6, 46, '#3a86ff', '#ff2e7e')}${arr(63, 68)}${card(86, 46, '#3a86ff', '#06d6a0')}${arr(143, 68)}${card(166, 46, '#ffbe0b', '#8338ec')}${av(0, 15, 6)}${av(4, 95, 6)}${av(9, 175, 6)}`,
+    phone: `${bub(10, 40, 62)}${arr(78, 57)}${card(100, 35, '#ff2e7e', '#3a86ff')}${arr(160, 57)}${bub(182, 40, 30)}<text x="197" y="66" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="24" fill="${K}">?</text>${av(3, 18, 4)}${av(6, 190, 2)}`,
+    draw: `<rect x="40" y="10" width="92" height="90" rx="10" fill="#fffdf9" stroke="${K}" stroke-width="3"/><path d="M86 22l6 18h19l-15 11 6 18-16-11-16 11 6-18-15-11h19z" fill="none" stroke="#ff5b3a" stroke-width="4" stroke-linejoin="round"/><ellipse cx="62" cy="86" rx="6" ry="7" fill="#2f9e6e" stroke="${K}" stroke-width="2"/>${bub(140, 14, 76, false)}<text x="178" y="37" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="900" font-size="16" fill="${K}">hvězda?</text>${av(2, 154, 56, .62)}`,
+    race: `<rect x="22" y="14" width="98" height="84" rx="10" fill="#fffdf9" stroke="${K}" stroke-width="3"/>${[0, 1, 2].map(i => `<path d="M34 ${33 + i * 24}l6 6 11-12" fill="none" stroke="${i < 2 ? '#0f8a5f' : '#c9c0d3'}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="60" y="${31 + i * 24}" width="${46 - i * 8}" height="7" rx="3.5" fill="#c9c0d3"/>`).join('')}<circle cx="168" cy="60" r="34" fill="#ffd23f" stroke="${K}" stroke-width="3.5"/><rect x="160" y="16" width="16" height="10" rx="3" fill="${K}"/><path d="M168 60V40M168 60l13 9" stroke="${K}" stroke-width="4" stroke-linecap="round"/>`,
+    sandbox: `<path d="M110 58m0 0${Array.from({ length: 26 }, (_, i) => { const a = i * .6, r = 4 + i * 1.75; return `L${(110 + r * Math.cos(a)).toFixed(1)} ${(58 + r * Math.sin(a)).toFixed(1)}`; }).join('')}" fill="none" stroke="#3a86ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(160 84) rotate(40)"><ellipse rx="9" ry="11" fill="#2f9e6e" stroke="${K}" stroke-width="2.4"/><circle cy="-14" r="4.5" fill="#7cd67c" stroke="${K}" stroke-width="2"/></g>`
+  };
+  return `<svg viewBox="0 0 220 110" aria-hidden="true">${A[k] || ''}</svg>`;
+}
+
+/* ================= state, rooms, host ================= */
+const S = { me: null, rm: null, view: 'home', st: null, stPeer: null, hostT: 0, hostSeen: 0, hostGone: 0, dbSt: null, dbAt: 0, dbUnsub: null, gid: null };
+const CHAIN = m => m === 'relay' || m === 'phone';
+const PTS = [100, 80, 65, 55, 50, 45, 40, 35, 30, 25, 20, 15];
+const better = (a, b) => (a.e || 1) > (b.e || 1) || ((a.e || 1) === (b.e || 1) && (a.host < b.host || (a.host === b.host && a.v > b.v)));
+const clone = o => JSON.parse(JSON.stringify(o));
+function loadMe() {
+  let id = sstore.get('pid'); if (!id) { id = 'p' + rid(9); sstore.set('pid', id); }
+  let n = store.get('name', '');
+  if (!n) n = pick(['Bajt', 'Kódík', 'Pixel', 'Bug', 'Smyčka', 'Funkce', 'Kompilátor', 'Tabulátor', 'Středník', 'Závorka']) + ' ' + (10 + Math.floor(Math.random() * 90));
+  let a = store.get('av', null); if (a == null) a = Math.floor(Math.random() * 12);
+  return { id, n: String(n).slice(0, 18), a: a | 0 };
+}
+function saveMe() { store.set('name', S.me.n); store.set('av', S.me.a); Net.pres({ id: S.me.id, n: S.me.n, a: S.me.a }); renderHeader(); }
+function roomPeers(code = S.rm) {
+  const by = new Map();
+  for (const p of Net.peers) {
+    const q = p.presence; if (!q || q.rm !== code || !q.id) continue;
+    const o = by.get(q.id); if (!o || p.sameTab || (!o.sameTab && p.updatedAt > o.updatedAt)) by.set(q.id, p);
+  }
+  return [...by.values()].sort((a, b) => (a.presence.j || 0) - (b.presence.j || 0));
+}
+const peerOf = id => roomPeers().find(p => p.presence.id === id) || null;
+const presOf = id => id === S.me.id ? Net.P : (peerOf(id)?.presence || null);
+const plOf = id => (S.st && S.st.pl || []).find(p => p.i === id) || (() => { const q = presOf(id); return q ? { i: id, n: q.n, a: q.a } : { i: id, n: '?', a: 0 }; })();
+function openRooms() {
+  const rooms = new Map();
+  for (const p of Net.peers) {
+    const st = p.presence.st; if (!st || !st.code || st.host !== p.presence.id) continue;
+    const o = rooms.get(st.code); if (!o || better(st, o.st)) rooms.set(st.code, { st, peer: p });
+  }
+  return [...rooms.values()].map(r => ({ ...r, n: roomPeers(r.st.code).length })).filter(r => r.n > 0);
+}
+function resolveState() {
+  if (!S.rm) { S.st = null; S.stPeer = null; return; }
+  let best = null;
+  for (const p of Net.peers) {
+    if (p.sameTab) continue;
+    const st = p.presence.st; if (!st || st.code !== S.rm || st.host !== p.presence.id) continue;
+    if (!best || better(st, best.st)) best = { st, peer: p };
+  }
+  if (H.st && H.st.code === S.rm) {
+    if (best && better(best.st, H.st)) { H.st = null; Net.pres({ st: null }); toast('Hru teď řídí ' + (best.st.hn || 'jiný hráč') + '.'); }
+    else { S.st = H.st; S.stPeer = null; Clock.reset(); return; }
+  }
+  if (best) {
+    S.st = best.st; S.stPeer = best.peer;
+    const t = best.peer.presence.t;
+    if (t && t !== S.hostT) { S.hostT = t; S.hostSeen = Date.now(); Clock.feed(t, best.peer.peer); }
+    if (!S.hostSeen) S.hostSeen = Date.now();
+  } else if (S.dbSt && S.dbSt.code === S.rm) { S.st = S.dbSt; S.stPeer = null; }
+  else { S.st = null; S.stPeer = null; }
+}
+function joinRoom(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (code.length !== 4) { toast('Kód místnosti má 4 písmena.', 'bad'); return false; }
+  if (Net.state !== 'ok') { toast('Připojení ke hře tu teď není k dispozici.', 'bad'); return false; }
+  if (S.rm && S.rm !== code) leaveRoom();
+  let j = sstore.get('j.' + code); if (!j) { j = Date.now(); sstore.set('j.' + code, j); }
+  Object.assign(S, { rm: code, view: 'home', hostSeen: 0, hostT: 0, hostGone: 0, joinedAt: Date.now(), st: null, stPeer: null });
+  Clock.reset(); sstore.set('room', code);
+  if (Net.web) try { history.replaceState(null, '', '#' + code); } catch { }
+  Net.pres({ id: S.me.id, n: S.me.n, a: S.me.a, rm: code, j });
+  watchRoomDoc(); render();
+  return true;
+}
+const GAMEF = { dn: null, dw: null, dz: null, wd: null, g: null, sv: null, rs: null, lk: null };
+function leaveRoom() {
+  if (H.st) H.stop();
+  try { S.dbUnsub && S.dbUnsub(); } catch { }
+  const code = S.rm;
+  Object.assign(S, { rm: null, st: null, stPeer: null, dbSt: null, dbUnsub: null, gid: null });
+  sstore.del('room'); if (code) sstore.del('j.' + code);
+  if (Net.web) try { history.replaceState(null, '', location.pathname + location.search); } catch { }
+  Net.pres({ rm: null, j: null, st: null, ...GAMEF });
+  render();
+}
+function watchRoomDoc() {
+  try { S.dbUnsub && S.dbUnsub(); } catch { }
+  S.dbUnsub = null; S.dbSt = null;
+  if (!Net.db || !S.rm) return;
+  const code = S.rm;
+  try {
+    S.dbUnsub = Net.db.doc('g/' + code).onSnapshot(s => {
+      if (S.rm !== code) return;
+      const d = s.exists ? s.data() : null;
+      S.dbSt = d && d.st && d.st.code === code ? d.st : null; S.dbAt = d ? d.at || 0 : 0;
+      maybeRestore(); onNet();
+    }, () => { });
+  } catch { }
+}
+function maybeRestore() {
+  if (H.st || !S.dbSt || S.dbSt.host !== S.me.id) return;
+  const other = Net.peers.some(p => !p.sameTab && p.presence.st && p.presence.st.code === S.rm && p.presence.st.host === p.presence.id);
+  if (other) return;
+  H.st = clone(S.dbSt); H.seen = {}; H.gone = {}; H.commit();
+}
+function checkHost() {
+  if (!S.rm || H.st || !S.st || Net.state !== 'ok') return;
+  const st = S.st, alive = S.stPeer && Date.now() - S.hostSeen < 12000;
+  if (alive) { S.hostGone = 0; return; }
+  if (!S.hostGone) { S.hostGone = Date.now(); return; }
+  if (Date.now() - S.hostGone < 3000) return;
+  const present = roomPeers().map(p => p.presence.id); if (!present.includes(S.me.id)) present.push(S.me.id);
+  const cand = [...(st.pl || []).map(p => p.i), ...present].find(id => id !== st.host && present.includes(id));
+  if (cand === S.me.id) takeOver(st);
+}
+function takeOver(st) {
+  const s = clone(st);
+  s.e = (s.e || 1) + 1; s.host = S.me.id; s.hn = S.me.n; s.ha = S.me.a;
+  if (s.dl) s.dl = Math.round(s.dl - Clock.off);
+  const here = roomPeers().map(p => p.presence.id).filter(id => id !== st.host);
+  if ((!S.stPeer && S.dbAt && Date.now() - S.dbAt > 15 * 60000) || (s.pl && !s.pl.some(p => here.includes(p.i)))) H.reset(s);
+  H.st = s; H.seen = {}; H.gone = {}; Clock.reset(); S.hostGone = 0;
+  H.commit(); toast('Hostitel se odpojil, hru teď řídíš ty.');
+}
+function saveRoom() {
+  if (!H.st || !Net.db) return;
+  dbPut('g/' + H.st.code, { st: clone(H.st), at: Date.now() }).catch(e => console.warn('room save', e && e.code));
+}
+function autoSteps(N) { return N >= 3 ? clamp(N - 1, 2, 10) : 4; }
+function stepKind(st, r) { return r === 0 ? 'task' : st.mode === 'relay' ? 'code' : r % 2 ? 'code' : 'desc'; }
+function stepSecs(st, r) { const k = stepKind(st, r); return k === 'task' ? 50 : k === 'desc' ? clamp(Math.round(st.cfg.t * 0.6), 45, 120) : st.cfg.t; }
+function raceTasks(n) {
+  const pools = [1, 2, 3].map(d => shuffle(RACE.map((t, i) => [t, i]).filter(([t]) => t.d === d).map(([, i]) => i)));
+  const out = [];
+  for (let i = 0; i < n; i++) { const d = Math.min(2, Math.floor(i * 3 / n)); const pool = pools[d].length ? pools[d] : pools.find(p => p.length); if (pool) out.push(pool.shift()); }
+  return out;
+}
+const H = {
+  st: null, seen: {}, gone: {},
+  create() {
+    if (Net.state !== 'ok') { toast('Připojení ke hře tu teď není k dispozici.', 'bad'); return; }
+    const taken = new Set(openRooms().map(r => r.st.code)); let code;
+    do { code = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVXYZ'[Math.floor(Math.random() * 22)]).join(''); } while (taken.has(code));
+    if (!joinRoom(code)) return;
+    this.st = { code, e: 1, v: 0, host: S.me.id, hn: S.me.n, ha: S.me.a, ph: 'lobby', mode: 'relay', cfg: { ed: 'code', lang: 'js', t: 120, rounds: 0, dt: 90, dr: 1, rt: 180, nt: 5 } };
+    this.seen = {}; this.gone = {};
+    this.commit();
+  },
+  commit(save = true) {
+    const st = this.st; if (!st) return;
+    st.v = (st.v || 0) + 1; st.hn = S.me.n; st.ha = S.me.a;
+    if (!Net.pres({ st: clone(st), t: Date.now() })) { console.warn('room state too large for presence'); toast('Stav hry je moc velký, zkuste menší počet kol.', 'bad'); }
+    if (save) saveRoom();
+    S.st = st; render();
+  },
+  stop() { this.st = null; Net.pres({ st: null }); },
+  setMode(m) { if (MODES[m]) { this.st.mode = m; this.commit(); } },
+  cfg(patch) { this.st.cfg = { ...this.st.cfg, ...patch }; this.commit(); },
+  reset(st) { st.ph = 'lobby'; for (const k of ['pl', 'r', 'R', 'dl', 'miss', 'sc', 'lr', 'al', 'sub', 'tk', 'skip']) delete st[k]; },
+  start() {
+    const st = this.st, M = MODES[st.mode];
+    const ps = roomPeers().map(p => ({ i: p.presence.id, n: String(p.presence.n || '?').slice(0, 18), a: p.presence.a | 0 }));
+    if (!ps.some(p => p.i === S.me.id)) ps.unshift({ i: S.me.id, n: S.me.n, a: S.me.a });
+    if (ps.length < M.min) { toast(`${M.n} potřebuje aspoň ${M.min} hráče. Pozvi kamarády!`, 'bad'); return; }
+    Object.assign(st, { gid: rid(6), pl: ps.slice(0, 12), r: 0, miss: {}, sc: {}, lr: null, al: null, ph: 'play', skip: 0 });
+    delete st.sub; delete st.tk;
+    const N = st.pl.length, now = Date.now();
+    st.pl.forEach(p => { st.sc[p.i] = 0; });
+    if (CHAIN(st.mode)) { st.R = 1 + (st.cfg.rounds || autoSteps(N)); st.dl = now + stepSecs(st, 0) * 1000; }
+    else if (st.mode === 'draw') { st.R = N * (st.cfg.dr || 1); st.sub = 'pick'; st.dl = now + 15000; }
+    else { st.tk = raceTasks(st.cfg.nt); st.R = st.tk.length; st.sub = 'solve'; st.dl = now + st.cfg.rt * 1000; }
+    this.seen = {}; this.gone = {};
+    this.commit();
+  },
+  tick() {
+    const st = this.st; if (!st || st.ph !== 'play') return;
+    const now = Date.now(), key = st.gid + ':' + st.r;
+    const present = new Set(roomPeers().map(p => p.presence.id)); present.add(S.me.id);
+    for (const p of st.pl) { if (present.has(p.i)) delete this.gone[p.i]; else this.gone[p.i] ||= now; }
+    const away = id => !!this.gone[id] && now - this.gone[id] > 10000;
+    if (CHAIN(st.mode)) {
+      const done = st.pl.filter(p => presOf(p.i)?.dn === key).map(p => p.i);
+      const all = done.length > 0 && st.pl.every(p => done.includes(p.i) || away(p.i));
+      if (all || now > st.dl + 4000) this.advance(done);
+    } else if (st.mode === 'draw') this.tickDraw(now, key, away);
+    else this.tickRace(now, key, away);
+  },
+  advance(done) {
+    const st = this.st, miss = st.pl.map((p, k) => done.includes(p.i) ? -1 : k).filter(k => k >= 0);
+    if (miss.length) st.miss[st.r] = miss;
+    if (st.r + 1 >= st.R) { st.ph = 'album'; st.al = { c: 0, s: 0 }; st.dl = 0; }
+    else { st.r++; st.dl = Date.now() + stepSecs(st, st.r) * 1000; }
+    this.commit();
+  },
+  tickDraw(now, key, away) {
+    const st = this.st, dr = st.pl[st.r % st.pl.length].i, dp = presOf(dr);
+    if (st.sub === 'pick') {
+      if (dp && dp.dw && dp.dw.k === key) { st.sub = 'draw'; st.dl = now + st.cfg.dt * 1000; this.seen[key] = {}; this.commit(); }
+      else if (now > st.dl + 3000 || away(dr)) { st.sub = 'reveal'; st.lr = []; st.skip = 1; st.dl = now + 4500; this.commit(); }
+      return;
+    }
+    if (st.sub === 'draw') {
+      const seen = this.seen[key] ||= {}, gs = st.pl.filter(p => p.i !== dr);
+      for (const p of gs) { const q = presOf(p.i); if (q && q.sv && q.sv.k === key && !seen[p.i]) seen[p.i] = now; }
+      const act = gs.filter(p => !away(p.i));
+      if ((act.length && act.every(p => seen[p.i])) || now > st.dl || away(dr)) {
+        const order = Object.entries(seen).sort((a, b) => a[1] - b[1]).map(e => e[0]);
+        const lr = order.map((id, i) => [id, PTS[i] ?? 10]);
+        if (order.length) lr.push([dr, Math.min(order.length * 25, 150)]);
+        for (const [id, p] of lr) st.sc[id] = (st.sc[id] || 0) + p;
+        Object.assign(st, { lr, sub: 'reveal', skip: 0, dl: now + 7000 }); this.commit();
+      }
+      return;
+    }
+    if (st.sub === 'reveal' && now > st.dl) {
+      if (st.r + 1 >= st.R) { st.ph = 'end'; st.dl = 0; }
+      else Object.assign(st, { r: st.r + 1, sub: 'pick', dl: now + 15000, lr: null, skip: 0 });
+      this.commit();
+    }
+  },
+  tickRace(now, key, away) {
+    const st = this.st;
+    if (st.sub === 'solve') {
+      const seen = this.seen[key] ||= {};
+      for (const p of st.pl) { const q = presOf(p.i); if (q && q.rs && q.rs.k === key && q.rs.n > 0 && q.rs.p === q.rs.n && !seen[p.i]) seen[p.i] = now; }
+      const act = st.pl.filter(p => !away(p.i));
+      if ((act.length && act.every(p => seen[p.i])) || now > st.dl) {
+        const order = Object.entries(seen).sort((a, b) => a[1] - b[1]).map(e => e[0]);
+        const lr = st.pl.map(p => {
+          const k = order.indexOf(p.i); if (k >= 0) return [p.i, PTS[k] ?? 10, k + 1];
+          const q = presOf(p.i), part = q && q.rs && q.rs.k === key && q.rs.n ? Math.round(30 * q.rs.p / q.rs.n) : 0; return [p.i, part, 0];
+        }).sort((a, b) => b[1] - a[1]);
+        for (const [id, p] of lr) st.sc[id] = (st.sc[id] || 0) + p;
+        Object.assign(st, { lr, sub: 'reveal', dl: now + 60000 }); this.commit();
+      }
+    } else if (st.sub === 'reveal' && now > st.dl) this.raceNext();
+  },
+  raceNext() {
+    const st = this.st;
+    if (st.r + 1 >= st.R) { st.ph = 'end'; st.dl = 0; }
+    else Object.assign(st, { r: st.r + 1, sub: 'solve', dl: Date.now() + st.cfg.rt * 1000, lr: null });
+    this.commit();
+  },
+  albumNext() {
+    const st = this.st, al = st.al;
+    if (al.s < st.R - 1) al.s++;
+    else if (al.c < st.pl.length - 1) { al.c++; al.s = 0; }
+    else st.ph = 'end';
+    this.commit();
+  },
+  albumAll() { this.st.al.s = this.st.R - 1; this.commit(); },
+  albumChain(c) { const st = this.st; if (c < st.pl.length) { st.al.c = c; st.al.s = 0; } else st.ph = 'end'; this.commit(); },
+  toLobby() { this.reset(this.st); this.commit(); }
+};
+
+/* ================= player submissions (db) ================= */
+const DOCS = {};
+let myDoc = null;
+const pdoc = (code, id) => `g/${code}/p/${id}`;
+async function submit(st, r, content) {
+  if (!Net.db) throw new Error('db');
+  if (!myDoc || myDoc.gid !== st.gid) {
+    const cur = await dbGet(pdoc(st.code, S.me.id));
+    myDoc = cur && cur.gid === st.gid ? clone(cur) : { gid: st.gid, s: {} };
+  }
+  myDoc.s[r] = content;
+  await dbPut(pdoc(st.code, S.me.id), clone(myDoc));
+  DOCS[S.me.id] = clone(myDoc);
+}
+async function getSub(st, id, r, tries = 7) {
+  for (let i = 0; i < tries; i++) {
+    const d = DOCS[id];
+    if (d && d.gid === st.gid && d.s && d.s[r]) return d.s[r];
+    const fresh = await dbGet(pdoc(st.code, id));
+    if (fresh) DOCS[id] = fresh;
+    if (fresh && fresh.gid === st.gid && fresh.s && fresh.s[r]) return fresh.s[r];
+    if (i < tries - 1) await sleep(600 + i * 250);
+  }
+  return null;
+}
+const isMiss = (st, r, id) => !!(st.miss && st.miss[r] && st.miss[r].includes(st.pl.findIndex(p => p.i === id)));
+const authorOf = (st, c, j) => st.pl[(c + j) % st.pl.length].i;
+const chainOf = (st, idx, r) => ((idx - r) % st.pl.length + st.pl.length) % st.pl.length;
+
+/* ================= render loop ================= */
+let cur = null, curKey = '';
+function screenKey() {
+  if (S.view === 'sandbox') return 'sandbox';
+  if (!S.rm) return 'home';
+  const st = S.st;
+  if (!st) return 'wait:' + S.rm;
+  if (st.ph === 'lobby') return 'lobby:' + st.code;
+  const inGame = (st.pl || []).some(p => p.i === S.me.id);
+  if (st.ph === 'play') {
+    if (!inGame) return 'spect:' + st.gid;
+    if (CHAIN(st.mode)) return 'step:' + st.gid + ':' + st.r;
+    return st.mode + ':' + st.gid + ':' + st.r;
+  }
+  if (st.ph === 'album') return 'album:' + st.gid;
+  if (st.ph === 'end') return 'end:' + st.gid;
+  return 'wait:' + S.rm;
+}
+function render() {
+  const app = $('#app');
+  if (S.st && S.st.gid && S.st.gid !== S.gid) { S.gid = S.st.gid; Net.pres(GAMEF); myDoc = null; }
+  const key = screenKey();
+  if (key !== curKey) {
+    try { cur && cur.destroy && cur.destroy(); } catch (e) { console.warn(e); }
+    curKey = key; app.innerHTML = '';
+    const name = key.split(':')[0];
+    cur = (SCREENS[name] || SCREENS.wait)(app) || {};
+    W.scrollTo(0, 0);
+  }
+  try { cur.update && cur.update(); } catch (e) { console.error(e); }
+  renderHeader();
+}
+function onNet() { resolveState(); render(); }
+function renderHeader() {
+  const hm = $('#hme'), hr = $('#hroom'), d = $('#hdot');
+  hm.innerHTML = S.me ? `<span class="hpill">${avatar(S.me.a)}<span class="nm">${esc(S.me.n)}</span></span>` : '';
+  hr.innerHTML = S.rm ? `<span class="hcode" title="Kód místnosti">${esc(S.rm)}</span>` : '';
+  const st = Net.state === 'ok' ? (Net.conn ? 'on' : 'warn') : '';
+  d.className = 'dot ' + st;
+  d.title = Net.state === 'ok' ? (Net.conn ? 'Připojeno' : 'Obnovuji spojení…') : Net.state === 'init' ? 'Připojování…' : 'Bez spojení s ostatními';
+}
+function remaining() { return S.st && S.st.dl ? (S.st.dl - (H.st ? Date.now() : Clock.now())) / 1000 : null; }
+function tickTimers() {
+  const rem = remaining();
+  for (const t of $$('[data-timer]')) {
+    if (rem == null) { t.classList.add('hidden'); continue; }
+    t.classList.remove('hidden');
+    const span = t.querySelector('span'); const txt = fmtTime(rem); if (span.textContent !== txt) span.textContent = txt;
+    t.classList.toggle('low', rem <= 10 && rem > 0);
+  }
+  cur && cur.tick && cur.tick(rem);
+}
+const timerHTML = () => `<div class="timer" data-timer>${ic('clock')}<span>–:––</span></div>`;
+
+/* ================= global actions ================= */
+const ACT = {
+  home() { if (S.view === 'sandbox') { S.view = 'home'; render(); } },
+  create() { readProfile(); H.create(); },
+  join() { readProfile(); const v = $('#jcode') && $('#jcode').value; joinRoom(v); },
+  joinr(a) { readProfile(); joinRoom(a.dataset.code); },
+  leave(a) {
+    const inGame = S.st && S.st.ph !== 'lobby' && (S.st.pl || []).some(p => p.i === S.me.id);
+    if (inGame && !(a && a._armed)) { if (a) { a._armed = true; a.innerHTML = ic('door') + ' Opravdu odejít?'; setTimeout(() => { if (a.isConnected) { a._armed = false; a.innerHTML = ic('door') + '<span class="sr">Odejít</span>'; } }, 4000); } return; }
+    leaveRoom();
+  },
+  sandbox() { S.view = 'sandbox'; render(); },
+  mode(a) { if (H.st) H.setMode(a.dataset.m); },
+  start() { if (H.st) H.start(); },
+  copycode() { copyText(S.rm, 'Kód zkopírován.'); },
+  copylink() { copyText(location.href.split('#')[0] + '#' + S.rm, 'Odkaz do místnosti zkopírován.'); },
+  tolobby() { if (H.st) H.toLobby(); }
+};
+function readProfile() {
+  const n = $('#nick'); if (n) { const v = n.value.trim().slice(0, 18); if (v && v !== S.me.n) { S.me.n = v; saveMe(); } }
+}
+function copyText(t, ok) {
+  try { navigator.clipboard.writeText(t).then(() => toast(ok, 'good'), () => toast('Kopírování se nepovedlo. Kód: ' + t)); } catch { toast('Kód: ' + t); }
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
+  const n = a.dataset.act, f = (cur && cur.act && cur.act[n]) || ACT[n];
+  if (f) { e.preventDefault(); f(a, e); }
+});
+$('#logo').addEventListener('click', () => { if (S.view === 'sandbox') { S.view = 'home'; render(); } else if (!S.rm) W.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+/* ================= boot ================= */
+async function boot() {
+  S.me = loadMe();
+  W.__k = { S, H, Net, Clock, dbGet };
+  render();
+  setInterval(tickTimers, 250);
+  setInterval(() => { if (H.st) H.tick(); checkHost(); }, 500);
+  setInterval(() => { if (H.st) Net.pres({ t: Date.now() }); }, 3000);
+  Net.pres({ v: 1, id: S.me.id, n: S.me.n, a: S.me.a });
+  await Net.init();
+  const hc = () => { const h = (location.hash || '').slice(1).toUpperCase(); return /^[A-Z]{4}$/.test(h) ? h : null; };
+  const rm = hc() || sstore.get('room');
+  if (rm && Net.state === 'ok') joinRoom(rm);
+  W.addEventListener('hashchange', () => { const h = hc(); if (h && h !== S.rm && Net.state === 'ok') { readProfile(); joinRoom(h); } });
+  render();
+}
+
+/* ================= screens ================= */
+const SCREENS = {};
+const nameOf = id => plOf(id).n || '?';
+function stripHTML(st, key) {
+  const here = new Set(roomPeers().map(p => p.presence.id)); here.add(S.me.id);
+  return (st.pl || []).map(p => { const q = presOf(p.i), done = key && q && q.dn === key; return `<span class="s${done ? ' done' : ''}${here.has(p.i) ? '' : ' off'}" title="${esc(p.n)}${done ? ' – hotovo' : ''}">${avatar(p.a)}</span>`; }).join('');
+}
+function hostBan(el) {
+  if (!el) return;
+  const show = S.rm && !H.st && S.st && S.hostGone && Date.now() - S.hostGone > 1500;
+  const html = show ? `<div class="banner">${ic('users')} Hostitel ${esc(S.st.hn || '')} neodpovídá. Když se brzy neozve, hru převezme další hráč.</div>` : '';
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+const leaveBtn = () => `<button class="btn sm" type="button" data-act="leave" title="Odejít z místnosti" aria-label="Odejít z místnosti">${ic('door')}<span class="sr">Odejít</span></button>`;
+const setHTML = (el, html) => { if (el && el._h !== html) { el.innerHTML = html; el._h = html; } };
+const fromHTML = (id, label) => { const p = plOf(id); return `${avatar(p.a)}<span><b>${esc(p.n)}</b> ${esc(label)}</span>`; };
+
+/* ---------- home ---------- */
+SCREENS.home = app => {
+  app.innerHTML = `<div class="wrap">
+  <section class="hero">
+    <div>
+      <h1 class="title">Kódofon</h1>
+      <p class="sub">Tichá pošta, kreslení a závody pro programátory. Místo tužky máte kód a bloky.</p>
+      <div class="card col">
+        <div><label class="lbl" for="nick">Přezdívka</label><input id="nick" class="inp" maxlength="18" autocomplete="off" spellcheck="false"></div>
+        <div><span class="lbl" id="avl">Postavička</span><div class="avpick" role="group" aria-labelledby="avl" id="avpick"></div></div>
+        <button class="btn pri" type="button" data-act="create" id="bcreate">${ic('users')} Založit místnost</button>
+        <div><label class="lbl" for="jcode">Kód místnosti od kamaráda</label><div class="join"><input id="jcode" class="inp codein" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" autocapitalize="characters"><button class="btn ink" type="button" data-act="join">Připojit</button></div></div>
+        <div id="rooms" class="rooms"></div>
+        <p id="netnote" class="tiny mut" style="margin:0"></p>
+      </div>
+    </div>
+    <div class="art">${heroArt()}</div>
+  </section>
+  <section class="sect"><h2>Herní módy</h2><div class="modes">
+    ${Object.entries(MODES).map(([k, m]) => `<article class="card mode"><div class="mart">${modeArt(k)}</div><h3>${m.n}</h3><p>${esc(m.d)}</p></article>`).join('')}
+    <article class="card mode"><div class="mart">${modeArt('sandbox')}</div><h3>Pískoviště</h3><p>Vyzkoušej si v klidu želví grafiku, kód i bloky. Bez časovače a bez spoluhráčů.</p><button class="btn sm" type="button" data-act="sandbox" style="align-self:flex-start;margin-top:auto">${ic('play')} Otevřít pískoviště</button></article>
+  </div></section></div>`;
+  const nick = $('#nick'); nick.value = S.me.n;
+  nick.addEventListener('change', readProfile);
+  nick.addEventListener('keydown', e => { if (e.key === 'Enter') { readProfile(); nick.blur(); } });
+  const jc = $('#jcode');
+  jc.addEventListener('input', () => { const v = jc.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if (v !== jc.value) jc.value = v; });
+  jc.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.join(); });
+  const ap = $('#avpick');
+  const paintAv = () => { ap.innerHTML = AVN.map((n, i) => `<button type="button" aria-pressed="${i === S.me.a}" aria-label="${n}" title="${n}" data-av="${i}">${avatar(i)}</button>`).join(''); };
+  paintAv();
+  ap.addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (!b) return; S.me.a = +b.dataset.av; saveMe(); paintAv(); });
+  return {
+    update() {
+      const rooms = openRooms();
+      setHTML($('#rooms'), rooms.length ? `<span class="lbl" style="margin:0">Hraje se právě teď</span>` + rooms.map(r => `<div class="roomi">${avatar(r.st.ha)}<div style="flex:1"><b>${esc(r.st.hn || 'Hostitel')}</b><div class="tiny mut">${esc(MODES[r.st.mode] ? MODES[r.st.mode].n : '')} · ${r.n} ${plural(r.n, 'hráč', 'hráči', 'hráčů')}${r.st.ph !== 'lobby' ? ' · hra běží' : ''}</div></div><span class="hcode">${esc(r.st.code)}</span><button class="btn sm ink" type="button" data-act="joinr" data-code="${esc(r.st.code)}">Vstoupit</button></div>`).join('') : '');
+      const on = Net.peers.length;
+      $('#netnote').textContent = Net.state === 'init' ? 'Připojuji se k ostatním…'
+        : Net.web && !Net.conn ? 'Připojuji se k serveru hry… Po delší pauze se server probouzí, může to trvat i minutu.'
+        : Net.state === 'ok' ? (on > 1 ? `Na stránce je teď ${on} ${plural(on, 'člověk', 'lidé', 'lidí')}. Založ místnost a kamarádi ji tu uvidí.` : 'Zatím jsi tu sám. Pošli kamarádům odkaz na tuhle stránku a založ místnost.')
+          : 'Hra s ostatními tu teď není k dispozici. Hrát můžou lidé, které autor stránky pozve s možností úprav. Pískoviště funguje i tak.';
+      $('#bcreate').disabled = Net.state !== 'ok' || (Net.web && !Net.conn);
+    }
+  };
+};
+
+/* ---------- waiting / spectating ---------- */
+SCREENS.wait = app => {
+  app.innerHTML = `<div class="wrap"><div class="card col" style="max-width:540px;margin:40px auto;text-align:center;align-items:center"><p id="wmsg" class="sub" style="margin:0"></p><button class="btn" type="button" data-act="leave">${ic('back')} Zpět</button></div></div>`;
+  const up = () => { const t = (Date.now() - (S.joinedAt || Date.now())) / 1000; const m = t > 9 ? `Místnost ${S.rm} jsem nenašel. Zkontroluj kód, nebo založ novou.` : `Připojuji se do místnosti ${S.rm}…`; if ($('#wmsg').textContent !== m) $('#wmsg').textContent = m; };
+  return { update: up, tick: up };
+};
+SCREENS.spect = app => {
+  app.innerHTML = `<div class="wrap"><div class="gbar"><h2>${esc(MODES[S.st.mode].n)}</h2><span class="grow"></span>${timerHTML()}<button class="btn sm" type="button" data-act="leave">${ic('door')} Odejít</button></div><div id="hostban"></div>
+  <div class="card col" style="max-width:640px;margin:0 auto;text-align:center;align-items:center"><h3 style="font-size:28px">Hra právě běží</h3><p class="mut" style="margin:0">Přidáš se do další hry. Až tahle skončí, uvidíš album a výsledky.</p><div class="strip" id="strip"></div></div></div>`;
+  return { update() { setHTML($('#strip'), stripHTML(S.st)); hostBan($('#hostban')); } };
+};
+
+/* ---------- lobby ---------- */
+SCREENS.lobby = app => {
+  app.innerHTML = `<div class="wrap">
+  <div class="gbar"><h2>Místnost</h2><span class="grow"></span><button class="btn sm" type="button" data-act="leave">${ic('door')} Odejít</button></div>
+  <div id="hostban"></div>
+  <div class="lob">
+    <div class="col">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:flex-end">
+          <div><div class="lbl">Kód místnosti</div><div class="bigcode" id="bigcode"></div></div>
+          <div class="row">${Net.web ? `<button class="btn sm pri" type="button" data-act="copylink">${ic('copy')} Kopírovat odkaz</button>` : ''}<button class="btn sm" type="button" data-act="copycode">${ic('copy')} Kopírovat kód</button></div>
+        </div>
+        <p class="small mut" style="margin:12px 0 0">${Net.web ? 'Pošli kamarádům odkaz do místnosti. Nebo ať otevřou stránku a místnost najdou na úvodní obrazovce, případně zadají kód.' : 'Kamarádi otevřou tuhle stránku, místnost najdou na úvodní obrazovce, nebo zadají kód.'}</p>
+      </div>
+      <div class="card"><div class="row" style="margin-bottom:12px"><h3 style="font-size:24px">Hráči</h3><span class="pill" id="pcount"></span></div><div class="players" id="players"></div></div>
+    </div>
+    <div class="card col">
+      <h3 style="font-size:24px">Nastavení hry</h3>
+      <div class="mpick" id="mpick" role="group" aria-label="Herní mód"></div>
+      <p class="small" id="mdesc" style="margin:0"></p>
+      <div class="set" id="setf"></div>
+      <div id="startc"></div>
+    </div>
+  </div></div>`;
+  const opt = (v, cur, label) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${esc(label)}</option>`;
+  const sel = (k, label, opts, val, dis) => `<div><label class="lbl" for="cf_${k}">${label}</label><select class="inp" id="cf_${k}" data-cfg="${k}"${dis}>${opts.map(([v, l]) => opt(v, val, l)).join('')}</select></div>`;
+  $('#setf').addEventListener('change', e => { const s = e.target.closest('[data-cfg]'); if (!s || !H.st) return; const k = s.dataset.cfg, v = s.value; H.cfg({ [k]: /^\d+$/.test(v) ? +v : v }); });
+  return {
+    act: { ed(a) { if (H.st) H.cfg({ ed: a.dataset.v }); } },
+    update() {
+      const st = S.st, host = !!H.st, dis = host ? '' : ' disabled', ps = roomPeers(), M = MODES[st.mode], cfg = st.cfg;
+      $('#bigcode').textContent = st.code;
+      $('#pcount').textContent = ps.length + ' / 12';
+      setHTML($('#players'), ps.map(p => { const q = p.presence; return `<div class="pl${q.id === S.me.id ? ' me' : ''}">${q.id === st.host ? `<svg class="crown" viewBox="0 0 24 24" aria-label="Hostitel">${IC.crown}</svg>` : ''}${avatar(q.a)}<b>${esc(q.n || '?')}</b><span class="tiny mut">${q.id === S.me.id ? 'ty' : q.id === st.host ? 'hostitel' : ''}</span></div>`; }).join('') + (ps.length < 12 ? `<div class="pl empty"><span class="av"></span><span class="tiny">Čekáme na další…</span></div>` : ''));
+      setHTML($('#mpick'), Object.entries(MODES).map(([k, m]) => `<button type="button" data-act="mode" data-m="${k}" aria-pressed="${st.mode === k}"${dis}>${modeIcon(k)}${esc(m.n)}</button>`).join(''));
+      $('#mdesc').textContent = M.d;
+      let f = '';
+      if (M.ed) f += `<div><span class="lbl">Programuje se</span><div class="seg" role="group" aria-label="Editor"><button type="button" data-act="ed" data-v="code" aria-pressed="${cfg.ed === 'code'}"${dis}>${ic('code')} Kód</button><button type="button" data-act="ed" data-v="blocks" aria-pressed="${cfg.ed === 'blocks'}"${dis}>${ic('blocks')} Bloky</button></div></div>`;
+      if (CHAIN(st.mode)) {
+        if (cfg.ed === 'code') f += sel('lang', 'Jazyk', Object.entries(LANGS).map(([k, l]) => [k, k === 'js' ? l + ' (dá se spustit)' : l]), cfg.lang, dis);
+        f += sel('t', 'Čas na kód', [60, 90, 120, 180, 240].map(s => [s, fmtTime(s) + ' min']), cfg.t, dis);
+        f += sel('rounds', 'Počet kol', [[0, `Podle hráčů (${autoSteps(Math.max(ps.length, 1))})`], ...[2, 3, 4, 5, 6, 7, 8, 10].map(n => [n, n + ' ' + plural(n, 'kolo', 'kola', 'kol')])], cfg.rounds, dis);
+      } else if (st.mode === 'draw') {
+        f += sel('dt', 'Čas na kreslení', [60, 90, 120, 150].map(s => [s, fmtTime(s) + ' min']), cfg.dt, dis);
+        f += sel('dr', 'Každý kreslí', [[1, 'jednou'], [2, 'dvakrát']], cfg.dr, dis);
+      } else {
+        f += sel('rt', 'Čas na úlohu', [120, 180, 240, 300].map(s => [s, fmtTime(s) + ' min']), cfg.rt, dis);
+        f += sel('nt', 'Počet úloh', [[3, '3 úlohy'], [5, '5 úloh'], [7, '7 úloh']], cfg.nt, dis);
+      }
+      if (!document.activeElement || !$('#setf').contains(document.activeElement)) setHTML($('#setf'), f);
+      const enough = ps.length >= M.min;
+      setHTML($('#startc'), host ? `<button class="btn pri" type="button" data-act="start" style="width:100%"${enough ? '' : ' disabled'}>${ic('play')} Spustit hru</button>${enough ? '' : `<p class="tiny mut" style="margin:8px 0 0">${esc(M.n)} potřebuje aspoň ${M.min} hráče.</p>`}`
+        : `<div class="done-ov">${avatar(st.ha)} Čekáme, až ${esc(st.hn || 'hostitel')} spustí hru…</div>`);
+      hostBan($('#hostban'));
+    }
+  };
+};
+function modeIcon(k) { return { relay: ic('next'), phone: ic('send'), draw: ic('edit'), race: ic('flag') }[k] || ''; }
+
+/* ---------- chain step (Štafeta / Tichá pošta) ---------- */
+SCREENS.step = app => {
+  const st = S.st, r = st.r, key = st.gid + ':' + r, kind = stepKind(st, r), relay = st.mode === 'relay';
+  const idx = st.pl.findIndex(p => p.i === S.me.id), c = chainOf(st, idx, r);
+  const ed = st.cfg.ed, lang = st.cfg.lang, runnable = ed === 'blocks' || lang === 'js', seed = hashStr(st.gid + ':' + c);
+  const dkey = 'd.' + key, draft = sstore.get(dkey, null);
+  let loadingCtx = relay && kind === 'code' && r > 1 && !draft;
+  let submitted = Net.P.dn === key || !!sstore.get('s.' + key, 0), busy = false, autoDone = false, touched = !!draft, editor = null, blocks = null, rp = null, viewCode = null, ignoreUntil = 0;
+  app.innerHTML = `<div class="wrap"><div class="gbar"><h2>${esc(MODES[st.mode].n)}</h2><span class="pill">Krok ${r + 1} z ${st.R}</span><span class="grow"></span><div class="strip" id="strip"></div>${timerHTML()}${leaveBtn()}</div><div id="hostban"></div><div id="body"></div></div>`;
+  const body = $('#body');
+  const saveDraft = debounce(() => {
+    if (kind === 'task' || kind === 'desc') sstore.set(dkey, { t: $('#tin').value });
+    else if (ed === 'blocks') { if (blocks && blocks.ws) sstore.set(dkey, { bl: blocks.save() }); }
+    else sstore.set(dkey, { src: editor.value });
+  }, 400);
+  const runBtn = runnable ? `<button class="btn sm" type="button" data-act="run">${ic('play')} Spustit</button>` : '';
+  const doneBtn = `<button class="btn pri${kind === 'code' ? ' sm' : ''}" type="button" data-act="done" id="bdone">${ic('check')} Hotovo</button>`;
+  const help = ed === 'code' && lang === 'js' ? `<details class="card help"><summary><b>Nápověda: želva a výpis</b></summary><pre>${esc(TURTLE_HELP)}</pre></details>` : '';
+  if (kind === 'task') {
+    body.innerHTML = `<div class="card col" style="max-width:780px;margin:0 auto">
+      <h3 style="font-size:30px">Vymysli zadání</h3>
+      <p class="mut" style="margin:0">Napiš, jaký program mají ostatní naprogramovat. ${relay ? 'Programy pak kolují a každý dopíše kousek.' : 'Další hráč uvidí jen tvoje zadání, pak se střídá kód a popis.'} ${ed === 'blocks' ? 'Hraje se s bloky, hodí se kreslení želvou nebo výpisy.' : `Jazyk: ${esc(LANGS[lang])}.`}</p>
+      <textarea id="tin" class="inp" rows="3" maxlength="200" placeholder="Program, který…" aria-label="Zadání programu"></textarea>
+      <div class="row"><button class="btn sm" type="button" data-act="idea">${ic('dice')} Náhodný nápad</button><span class="grow"></span>${doneBtn}</div>
+      <div id="dov"></div></div>`;
+  } else if (kind === 'code') {
+    body.innerHTML = `<div class="gl"><div class="col">
+      <div class="card"><div class="from" id="ctxfrom">Načítám…</div><div class="task" id="ctxtxt"></div></div>
+      <div class="card small" id="ctxnote"></div>${help}</div>
+      <div class="card col"><div class="edhead"><h3>${relay ? 'Pokračuj v programu' : 'Naprogramuj to'}</h3><span class="pill">${ed === 'blocks' ? 'Bloky' : esc(LANGS[lang])}</span><span class="grow"></span>${runBtn}${doneBtn}</div>
+      <div id="edwrap" style="position:relative"><div id="ed"></div></div>
+      ${runnable ? '<div id="rp"></div>' : '<p class="tiny mut" style="margin:0">Tenhle jazyk se nespouští. Posoudíte ho očima v albu.</p>'}
+      <div id="dov"></div></div></div>`;
+  } else {
+    body.innerHTML = `<div class="gl"><div class="card col"><div class="from" id="ctxfrom">Načítám…</div><div id="view"></div>${runnable ? `<div class="row">${runBtn}</div><div id="rp"></div>` : ''}</div>
+      <div class="card col"><h3 style="font-size:28px">Co ten program dělá?</h3><p class="mut" style="margin:0">Popiš to jako zadání pro dalšího hráče. Kód neuvidí, jen tvůj popis.</p>
+      <textarea id="tin" class="inp" rows="4" maxlength="240" placeholder="Program, který…" aria-label="Popis programu"></textarea><div class="row"><span class="grow"></span>${doneBtn}</div><div id="dov"></div></div></div>`;
+  }
+  const tin = $('#tin');
+  if (tin) { if (draft && draft.t) tin.value = draft.t; tin.addEventListener('input', saveDraft); }
+  if (kind === 'code') {
+    if (ed === 'blocks') {
+      blocks = BlockArea($('#ed'), { json: draft && draft.bl || null, onChange: () => { if (Date.now() > ignoreUntil) { touched = true; saveDraft(); } } });
+    } else {
+      editor = CodeEd($('#ed'), { lang, value: draft && draft.src != null ? draft.src : '', onChange: () => { touched = true; saveDraft(); } });
+    }
+  }
+  if ($('#rp')) rp = RunPanel($('#rp'));
+  const get = async j => { const a = authorOf(st, c, j); if (isMiss(st, j, a)) return null; const s = await getSub(st, a, j); return s ? { ...s, by: a, j } : null; };
+  (async () => {
+    if (kind === 'task') return;
+    const fromEl = $('#ctxfrom'), txt = $('#ctxtxt');
+    if (relay) {
+      const task = await get(0);
+      let prev = null; for (let j = r - 1; j >= 1 && !prev; j--) prev = await get(j);
+      if (!fromEl.isConnected) return;
+      fromEl.innerHTML = task ? fromHTML(task.by, '– zadání') : 'Zadání';
+      txt.textContent = task && task.t ? task.t : 'Zadání se cestou ztratilo. Vymysli si, co program dělá, a začni.';
+      $('#ctxnote').innerHTML = prev ? `${avatar(plOf(prev.by).a, 'av')} <span>Navazuješ na kód od <b>${esc(nameOf(prev.by))}</b>. Dopiš další kus, oprav chyby nebo něco vylepši.</span>` : r > 1 ? '<span>Kód od předchozích hráčů se cestou ztratil. Začni znovu podle zadání.</span>' : '<span>Jsi první, kdo programuje. Začni od začátku.</span>';
+      $('#ctxnote').classList.add('row');
+      if (prev && !touched) {
+        if (ed === 'blocks' && prev.bl) blocks.ready.then(() => { if (!touched && blocks.ws) { ignoreUntil = Date.now() + 900; try { W.Blockly.serialization.workspaces.load(prev.bl, blocks.ws); } catch { } } });
+        else if (ed === 'code' && prev.src != null) editor.value = prev.src;
+      }
+      loadingCtx = false; paintDone();
+    } else if (kind === 'code') {
+      let src = null; for (let j = r - 1; j >= 0 && !src; j--) { if (stepKind(st, j) === 'code') continue; src = await get(j); }
+      if (!fromEl.isConnected) return;
+      fromEl.innerHTML = src ? fromHTML(src.by, src.k === 'task' ? '– zadání' : '– popis') : 'Popis';
+      txt.textContent = src && src.t ? src.t : 'Popis se cestou ztratil. Naprogramuj cokoli, co tě napadne.';
+      $('#ctxnote').textContent = 'Předchozí kód nevidíš, jen tenhle popis. Naprogramuj ho po svém.';
+    } else {
+      let code = null; for (let j = r - 1; j >= 1 && !code; j--) { if (stepKind(st, j) !== 'code') continue; code = await get(j); }
+      if (!fromEl.isConnected) return;
+      const view = $('#view');
+      if (code) {
+        fromEl.innerHTML = fromHTML(code.by, '– kód');
+        if (code.ed === 'blocks') { const d = document.createElement('div'); view.append(d); BlockArea(d, { readOnly: true, json: code.bl }); viewCode = code.js || ''; }
+        else { const d = document.createElement('div'); view.append(d); CodeEd(d, { readOnly: true, value: code.src || '', lang: code.lang || lang }); viewCode = code.src || ''; }
+      } else {
+        let t = null; for (let j = r - 1; j >= 0 && !t; j--) { if (stepKind(st, j) === 'code') continue; t = await get(j); }
+        fromEl.innerHTML = 'Kód se cestou ztratil';
+        view.innerHTML = `<p class="task">${esc(t && t.t ? 'Původní zadání: ' + t.t : 'Nic tu není.')}</p><p class="mut small">Popiš aspoň vlastními slovy, co by takový program měl dělat.</p>`;
+      }
+    }
+  })();
+  function lock(on) {
+    const w = $('#edwrap');
+    if (w) {
+      let l = w.querySelector('.lock');
+      if (on && !l) { l = document.createElement('div'); l.className = 'lock'; l.style.cssText = 'position:absolute;inset:0;background:#ffffff30;border-radius:14px;cursor:not-allowed;display:grid;place-items:center;font-weight:900;color:#fff;text-shadow:0 2px 0 #1d1830'; w.append(l); }
+      if (l) l.textContent = on && loadingCtx && !submitted ? 'Načítám kód od spoluhráče…' : '';
+      if (!on && l) l.remove();
+    }
+    if (tin) tin.readOnly = on;
+    if (editor) editor.disable(on);
+    const b = $('#bdone'); if (b) b.disabled = on;
+  }
+  function paintDone() {
+    const n = st.pl.filter(p => presOf(p.i)?.dn === key).length;
+    setHTML($('#dov'), submitted ? `<div class="done-ov">${ic('check')} <span>Odevzdáno. Hotovo ${n} z ${st.pl.length}.</span><span class="grow"></span>${(remaining() ?? 9) > 2 ? `<button class="btn sm" type="button" data-act="undo">${ic('edit')} Ještě upravit</button>` : ''}</div>` : '');
+    lock(submitted || loadingCtx);
+  }
+  async function doSubmit(auto) {
+    if (busy || submitted) return; busy = true;
+    let content;
+    if (kind === 'task' || kind === 'desc') {
+      const t = tin.value.trim().slice(0, 240);
+      if (!t && !auto) { toast('Napiš aspoň pár slov.', 'bad'); busy = false; return; }
+      content = { k: kind, t };
+    } else if (ed === 'blocks') {
+      if (blocks.ws) content = { k: 'code', ed: 'blocks', bl: blocks.save(), js: blocks.code() };
+      else content = { k: 'code', ed: 'blocks', bl: (draft && draft.bl) || null, js: '' };
+    } else content = { k: 'code', ed: 'code', lang, src: editor.value.slice(0, 20000) };
+    try { await submit(st, r, content); if (S.st && S.st.gid === st.gid && S.st.r === r) { Net.pres({ dn: key }); sstore.set('s.' + key, 1); submitted = true; paintDone(); } }
+    catch { toast('Odeslání se nepovedlo. Zkus to znovu.', 'bad'); }
+    busy = false;
+  }
+  lock(submitted || loadingCtx);
+  if (submitted) Net.pres({ dn: key });
+  return {
+    act: {
+      done() { doSubmit(false); },
+      undo() { const rem = remaining(); if (rem != null && rem < 1.5) return; submitted = false; sstore.del('s.' + key); Net.pres({ dn: null }); paintDone(); },
+      idea() { if (tin && !tin.readOnly) { tin.value = pick(TASKS); saveDraft(); } },
+      run() {
+        if (!rp) return;
+        if (kind === 'desc') { if (viewCode != null) rp.run(viewCode, seed); return; }
+        if (ed === 'blocks') { if (blocks.ws) rp.run(blocks.code(), seed); } else rp.run(editor.value, seed, editor);
+      }
+    },
+    update() { setHTML($('#strip'), stripHTML(S.st, key)); paintDone(); hostBan($('#hostban')); },
+    tick(rem) { if (!submitted && !autoDone && rem != null && rem <= 0.4) { autoDone = true; doSubmit(true); } },
+    destroy() { saveDraft.flush(); blocks && blocks.dispose(); rp && rp.destroy(); }
+  };
+};
+
+/* ---------- album ---------- */
+SCREENS.album = app => {
+  const st0 = S.st, N = st0.pl.length, R = st0.R, gid = st0.gid;
+  let chains = null, pickC = null, shown = { c: -1, upto: -1 }, lastHostC = -1, areas = [], panels = [];
+  app.innerHTML = `<div class="wrap"><div class="gbar"><h2>Album</h2><span class="pill">${esc(MODES[st0.mode].n)}</span><span class="grow"></span><div id="actrl" class="row"></div>${leaveBtn()}</div><div id="hostban"></div>
+  <div class="alb"><nav class="chl" id="chl" aria-label="Programy"></nav><div><div class="card row" id="chead" style="margin-bottom:14px"></div><div class="steps" id="steps"><p class="sub" style="color:#fff">Skládám album…</p></div></div></div></div>`;
+  (async () => {
+    const docs = {};
+    await Promise.all(st0.pl.map(async p => {
+      for (let i = 0; i < 5; i++) { const d = await dbGet(pdoc(st0.code, p.i)); if (d && d.gid === gid) { docs[p.i] = d; DOCS[p.i] = d; return; } await sleep(700); }
+    }));
+    chains = st0.pl.map((_, c) => Array.from({ length: R }, (_, j) => { const a = authorOf(st0, c, j); if (isMiss(st0, j, a)) return null; const d = docs[a]; return d && d.s && d.s[j] || null; }));
+    if (cur && cur.update && curKey === 'album:' + gid) cur.update();
+  })();
+  const prevSrc = (c, j) => { for (let k = j - 1; k >= 1; k--) { const s = chains[c][k]; if (s && s.k === 'code' && s.ed !== 'blocks') return s.src || ''; } return ''; };
+  function stepEl(c, j) {
+    const st = S.st, a = authorOf(st0, c, j), p = plOf(a), s = chains[c][j], k = stepKind(st0, j);
+    const el = document.createElement('div'); el.className = 'stp';
+    el.innerHTML = `<div class="from">${avatar(p.a)}<b>${esc(p.n)}</b><span class="kind">${k === 'task' ? 'Zadání' : k === 'desc' ? 'Popis' : 'Kód'}</span></div><div class="bub"></div>`;
+    const bub = el.querySelector('.bub');
+    if (!s) { bub.classList.add('txt'); bub.innerHTML = '<span class="mut">Nestihl(a) odevzdat.</span>'; return el; }
+    if (s.k !== 'code') { bub.classList.add('txt'); bub.textContent = s.t || '(prázdné)'; return el; }
+    if (s.ed === 'blocks' ? !(s.bl && s.bl.blocks && s.bl.blocks.blocks && s.bl.blocks.blocks.length) : !(s.src || '').trim()) { bub.classList.add('txt'); bub.innerHTML = '<span class="mut">Prázdný program.</span>'; return el; }
+    const d = document.createElement('div'); bub.append(d);
+    if (s.ed === 'blocks') areas.push(BlockArea(d, { readOnly: true, json: s.bl }));
+    else CodeEd(d, { readOnly: true, value: s.src || '', lang: s.lang || 'js', marks: st0.mode === 'relay' && j > 1 ? lineDiff(prevSrc(c, j), s.src || '') : null });
+    if (s.ed === 'blocks' || (s.lang || 'js') === 'js') {
+      const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '10px';
+      row.innerHTML = `<button class="btn sm" type="button" data-act="arun" data-c="${c}" data-j="${j}">${ic('play')} Spustit</button>${st0.mode === 'relay' && j > 1 && s.ed !== 'blocks' ? '<span class="tiny mut">Zeleně jsou řádky, které přidal(a) tenhle hráč.</span>' : ''}`;
+      const rpd = document.createElement('div'); rpd.className = 'hidden';
+      bub.append(row, rpd);
+    }
+    return el;
+  }
+  function likesOf(c) {
+    let n = 0;
+    for (const p of roomPeers()) { const q = p.presence.id === S.me.id ? Net.P : p.presence; if (q.lk && q.lk.g === gid && (q.lk.c || []).includes(c)) n++; }
+    return n;
+  }
+  const myLikes = () => (Net.P.lk && Net.P.lk.g === gid ? Net.P.lk.c : []) || [];
+  return {
+    act: {
+      anext() { if (H.st) H.albumNext(); }, aall() { if (H.st) H.albumAll(); }, achain() { if (H.st) H.albumChain(S.st.al.c + 1); },
+      apick(a) { pickC = +a.dataset.c; cur.update(); },
+      like(a) { const c = +a.dataset.c, l = myLikes().slice(), i = l.indexOf(c); if (i >= 0) l.splice(i, 1); else l.push(c); Net.pres({ lk: { g: gid, c: l } }); cur.update(); },
+      arun(a) {
+        const c = +a.dataset.c, j = +a.dataset.j, s = chains && chains[c][j]; if (!s) return;
+        const rpd = a.closest('.bub').lastElementChild; rpd.classList.remove('hidden');
+        if (!rpd._rp) { rpd._rp = RunPanel(rpd); panels.push(rpd._rp); }
+        rpd._rp.run(s.ed === 'blocks' ? (s.js || '') : (s.src || ''), hashStr(gid + ':' + c));
+      }
+    },
+    update() {
+      const st = S.st; if (!st || st.ph !== 'album') return;
+      hostBan($('#hostban'));
+      const al = st.al, host = !!H.st;
+      setHTML($('#actrl'), host ? `${al.s < R - 1 ? `<button class="btn sm" type="button" data-act="aall">Ukázat celý</button><button class="btn pri" type="button" data-act="anext">${ic('next')} Další krok</button>` : al.c < N - 1 ? `<button class="btn pri" type="button" data-act="achain">${ic('next')} Další program</button>` : `<button class="btn pri" type="button" data-act="anext">${ic('trophy')} Výsledky</button>`}`
+        : `<span class="pill">${avatar(st.ha, 'av')} Odhaluje ${esc(st.hn || 'hostitel')}</span>`);
+      if (!chains) return;
+      if (al.c !== lastHostC) { lastHostC = al.c; pickC = null; }
+      const c = pickC != null && pickC <= al.c ? pickC : al.c, upto = c < al.c ? R - 1 : al.s;
+      setHTML($('#chl'), st0.pl.map((_, i) => { const a = authorOf(st0, i, 0), p = plOf(a); return `<button type="button" data-act="apick" data-c="${i}" aria-current="${i === c}"${i > al.c ? ' disabled' : ''}>${avatar(p.a)}<span>Program ${i + 1}<br><span class="tiny">${esc(p.n)}</span></span></button>`; }).join(''));
+      const liked = myLikes().includes(c), lc = likesOf(c), owner = plOf(authorOf(st0, c, 0));
+      setHTML($('#chead'), `${avatar(owner.a)}<div style="flex:1"><h3 style="font-size:24px">Program ${c + 1}</h3><span class="small mut">zadání od ${esc(owner.n)} · ${R} ${plural(R, 'krok', 'kroky', 'kroků')}</span></div><button class="btn sm like" type="button" data-act="like" data-c="${c}" aria-pressed="${liked}">${ic('heart')} ${lc ? lc : 'Líbí'}</button>`);
+      const box = $('#steps');
+      if (shown.c !== c) { areas.forEach(a => a.dispose()); areas = []; panels.forEach(p => p.destroy()); panels = []; box.innerHTML = ''; shown = { c, upto: -1 }; }
+      let last = null;
+      while (shown.upto < upto) { shown.upto++; last = stepEl(c, shown.upto); box.append(last); }
+      if (last && shown.upto > 0 && c === al.c) last.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+    destroy() { areas.forEach(a => a.dispose()); panels.forEach(p => p.destroy()); }
+  };
+};
+
+/* ---------- Kreslíř ---------- */
+const pattern = w => [...w].map(ch => /[\s-]/.test(ch) ? ch : '_').join('');
+function hintShow(p) { return [...p].map(ch => ch === ' ' ? '  ' : ch).join(' '); }
+SCREENS.draw = app => {
+  const st = S.st, r = st.r, key = st.gid + ':' + r, N = st.pl.length, dr = st.pl[r % N].i, me = dr === S.me.id;
+  const ed = st.cfg.ed, salt = '|' + key, seed = hashStr(key);
+  let word = sstore.get('w.' + key, null), opts = sstore.get('wo.' + key, null), solved = !!(Net.P.sv && Net.P.sv.k === key) || !!sstore.get('sv.' + key, 0);
+  let paper = null, editor = null, blocks = null, lastZ = null, lastRes = null, gi = 0, stage = 0, sub = '', revealed = false, saved = false, pubCode = '', seenG = {}, seenS = {}, chatN = 0, lastRevW = '';
+  const draft = sstore.get('d.' + key, null);
+  app.innerHTML = `<div class="wrap"><div class="gbar"><h2>Kreslíř</h2><span class="pill">Kolo ${r + 1} z ${st.R}</span><span class="grow"></span>${timerHTML()}${leaveBtn()}</div><div id="hostban"></div>
+  <div id="rev"></div>
+  <div class="dl"><div class="col">
+    <div class="card" style="padding:10px 12px"><div class="hint" id="hint"></div></div>
+    ${me ? `<div class="card col" id="edc"><div class="edhead"><h3>Kresli kódem</h3><span class="pill">${ed === 'blocks' ? 'Bloky' : 'JavaScript'}</span><span class="grow"></span><span class="tiny mut" id="edst"></span></div><div id="pick"></div><div id="ed"></div>${ed === 'code' ? `<details class="help"><summary><b>Nápověda</b></summary><pre>${esc(TURTLE_HELP)}</pre></details>` : ''}</div>` : `<div class="card" style="padding:10px"><div id="pp"></div></div>`}
+  </div><div class="col">
+    ${me ? `<div class="card" style="padding:10px"><div class="lbl">Takhle to vidí ostatní</div><div id="pp"></div></div>` : ''}
+    <div class="card"><div class="score" id="score"></div></div>
+    <div class="card col" style="gap:8px"><div class="chat" id="chat" aria-live="polite"></div>${me ? '' : `<form class="join" id="gform"><input id="gin" class="inp" maxlength="60" autocomplete="off" placeholder="Tvůj tip…" aria-label="Tvůj tip"><button class="btn pri" type="submit">Hádat</button></form>`}</div>
+  </div></div></div>`;
+  paper = Paper($('#pp'));
+  const chat = $('#chat');
+  function say(html, cls = 'm') { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; chat.append(d); chat.scrollTop = chat.scrollHeight; chatN++; }
+  say(`<span class="mut">${me ? 'Ostatní tu budou hádat. Ty kresli!' : `Kreslí <b>${esc(nameOf(dr))}</b>. Piš tipy dole.`}</span>`);
+  const status = t => { const e = $('#edst'); if (e) e.textContent = t; };
+  async function compileAndSend() {
+    if (!me || !word) return;
+    const code = ed === 'blocks' ? (blocks && blocks.ws ? blocks.code() : '') : editor.value;
+    sstore.set('d.' + key, ed === 'blocks' ? { bl: blocks && blocks.ws ? blocks.save() : null } : { src: editor.value });
+    const res = await runCode(code, seed);
+    if (!$('#pp')) return;
+    if (res.err) { status('Chyba: ' + res.err + (res.line > 0 ? ` (řádek ${res.line})` : '')); if (editor && res.line > 0) editor.markErr(res.line - 1); return; }
+    status(res.cmds.length ? 'Ostatní vidí tvůj obrázek' : 'Zatím nic nekreslíš');
+    paper.show(res, { diff: true }); lastRes = res;
+    const z = await pack(code);
+    const room = 3900 - bytes(JSON.stringify({ ...Net.P, dz: null })) - 40;
+    if (z.length > room) { status('Program je moc dlouhý na přenos. Zkrať ho.'); return; }
+    pubCode = code;
+    if (S.st && S.st.gid === st.gid && S.st.r === r) Net.pres({ dz: { k: key, z } });
+  }
+  const send = debounce(compileAndSend, 450);
+  function choose(w) {
+    if (word) return;
+    word = w; sstore.set('w.' + key, w);
+    Net.pres({ dw: { k: key, h: h64(norm(w) + salt), p: pattern(w) } });
+    paintPick(); send();
+  }
+  function paintPick() {
+    const pk = $('#pick'); if (!pk) return;
+    if (word || sub !== 'pick') { pk.innerHTML = ''; $('#ed').classList.toggle('hidden', !word); return; }
+    if (!opts) { opts = shuffle(WORDS).slice(0, 3); sstore.set('wo.' + key, opts); }
+    pk.innerHTML = `<p style="margin:0 0 10px;font-weight:800">Vyber, co budeš kreslit:</p><div class="words">${opts.map(w => `<button class="btn" type="button" data-act="word" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+    $('#ed').classList.add('hidden');
+  }
+  if (me) {
+    if (ed === 'blocks') blocks = BlockArea($('#ed'), { json: draft && draft.bl || null, onChange: () => send() });
+    else editor = CodeEd($('#ed'), { lang: 'js', value: draft && draft.src != null ? draft.src : '// Nakresli své slovo želvou\ntloustka(4)\n', onChange: () => send() });
+    if (word) { Net.pres({ dw: { k: key, h: h64(norm(word) + salt), p: (Net.P.dw && Net.P.dw.k === key && Net.P.dw.p) || pattern(word) } }); if (blocks) blocks.ready.then(() => send()); else send(); }
+  }
+  async function showDrawer() {
+    const q = presOf(dr), z = q && q.dz && q.dz.k === key ? q.dz.z : null;
+    if (!z || z === lastZ) return; lastZ = z;
+    let code; try { code = await unpack(z); } catch { return; }
+    pubCode = code;
+    const res = await runCode(code, seed);
+    if (!res.err && $('#pp')) { paper.show(res, { diff: true }); lastRes = res; }
+  }
+  if (!me) {
+    if (solved) Net.pres({ sv: { k: key } });
+    paper.note('Čekáme na kreslíře…');
+    $('#gform').addEventListener('submit', e => {
+      e.preventDefault(); const inp = $('#gin'), t = inp.value.trim(); inp.value = ''; if (!t || solved || sub !== 'draw') return;
+      const dw = presOf(dr) && presOf(dr).dw;
+      if (dw && dw.k === key && h64(norm(t) + salt) === dw.h) { solved = true; sstore.set('sv.' + key, 1); Net.pres({ sv: { k: key } }); say(`Uhodl(a) jsi: <b>${esc(t)}</b>`, 'sys mine'); toast('Správně!', 'good'); paintInput(); }
+      else { gi++; Net.pres({ g: { k: key, i: gi, t: t.slice(0, 60) } }); say(`${avatar(S.me.a)}<span><b>${esc(S.me.n)}:</b> ${esc(t)}</span>`); }
+    });
+  }
+  function paintInput() { const i = $('#gin'); if (!i) return; i.disabled = solved || sub !== 'draw'; i.placeholder = solved ? 'Uhodl(a) jsi! Počkej na ostatní.' : sub === 'draw' ? 'Tvůj tip…' : 'Počkej…'; }
+  function paintScore() {
+    const s = S.st, lr = Object.fromEntries((s.lr || []).map(([i, p]) => [i, p]));
+    const rows = s.pl.slice().sort((a, b) => (s.sc[b.i] || 0) - (s.sc[a.i] || 0)).map(p => { const q = presOf(p.i), sv = q && q.sv && q.sv.k === key; return `<div class="r${p.i === dr ? ' dr' : ''}${sv ? ' sv' : ''}">${avatar(p.a)}<span class="n">${esc(p.n)}${p.i === S.me.id ? ' (ty)' : ''}${p.i === dr ? ' · kreslí' : ''}</span>${s.sub === 'reveal' && lr[p.i] ? `<span class="plus">+${lr[p.i]}</span>` : ''}<b>${s.sc[p.i] || 0}</b></div>`; });
+    setHTML($('#score'), rows.join(''));
+  }
+  return {
+    act: { word(a) { choose(a.dataset.w); } },
+    update() {
+      const s = S.st; if (!s || s.gid !== st.gid || s.r !== r) return;
+      hostBan($('#hostban'));
+      if (s.sub !== sub) {
+        sub = s.sub;
+        if (me) { paintPick(); if (sub === 'draw' && word) send(); }
+        else if (sub === 'pick') paper.note(`${nameOf(dr)} vybírá slovo…`);
+        paintInput();
+      }
+      // hint
+      const dw = me ? (Net.P.dw && Net.P.dw.k === key ? Net.P.dw : null) : (presOf(dr) && presOf(dr).dw && presOf(dr).dw.k === key ? presOf(dr).dw : null);
+      const hint = $('#hint');
+      const wdR = sub === 'reveal' && !s.skip ? (me ? word : (presOf(dr) && presOf(dr).wd && presOf(dr).wd.k === key ? presOf(dr).wd.w : null)) : null;
+      const ht = sub === 'pick' ? (me ? 'Vyber slovo' : 'Kreslíř vybírá…') : wdR ? hintShow(wdR) : me && word ? 'Kreslíš: ' + word : dw ? hintShow(dw.p) : '…';
+      if (hint.textContent !== ht) hint.textContent = ht;
+      if (!me && sub !== 'pick') showDrawer();
+      // chat from presence
+      for (const p of roomPeers()) {
+        const q = p.presence, id = q.id; if (id === S.me.id) continue;
+        if (q.g && q.g.k === key && q.g.i > (seenG[id] || 0)) { seenG[id] = q.g.i; const pp = plOf(id); say(`${avatar(pp.a)}<span><b>${esc(pp.n)}:</b> ${esc(q.g.t)}</span>`); }
+        if (q.sv && q.sv.k === key && !seenS[id]) { seenS[id] = 1; say(`${esc(nameOf(id))} uhodl(a)!`, 'sys'); }
+      }
+      paintScore();
+      if (sub === 'reveal') {
+        if (me && !revealed && word) { revealed = true; Net.pres({ wd: { k: key, w: word } }); }
+        if (me && !saved && word) { saved = true; submit(st, r, { k: 'draw', w: word, js: pubCode || '', ed }).catch(() => { }); }
+        const wd = me ? word : (presOf(dr) && presOf(dr).wd && presOf(dr).wd.k === key ? presOf(dr).wd.w : null);
+        const w = s.skip ? '' : wd || '…';
+        if (w !== lastRevW || !$('#rev').innerHTML) {
+          lastRevW = w;
+          $('#rev').innerHTML = s.skip ? `<p class="reveal">${esc(nameOf(dr))} tohle kolo vynechal(a)</p>` : `<p class="reveal">Slovo bylo: ${esc(w)}</p>`;
+        }
+      }
+    },
+    tick(rem) {
+      if (!me || rem == null) return;
+      if (sub === 'pick' && !word && rem <= 0.5 && opts) choose(pick(opts));
+      if (sub === 'draw' && word) {
+        const tot = st.cfg.dt, letters = [...word].map((ch, i) => /[\s-]/.test(ch) ? -1 : i).filter(i => i >= 0);
+        const want = rem < tot * 0.25 ? 2 : rem < tot * 0.5 ? 1 : 0;
+        if (want > stage && letters.length > 2) {
+          stage = want; const dw = Net.P.dw; if (!dw || dw.k !== key) return;
+          const p = [...dw.p], hidden = letters.filter(i => p[i] === '_'); if (hidden.length <= 1) return;
+          const i = hidden[hashStr(key + stage) % hidden.length]; p[i] = [...word][i];
+          Net.pres({ dw: { ...dw, p: p.join('') } });
+        }
+      }
+    },
+    destroy() { send.cancel(); paper && paper.destroy(); blocks && blocks.dispose(); }
+  };
+};
+
+/* ---------- Závod ---------- */
+const argsTxt = a => a.map(x => JSON.stringify(x)).join(', ');
+SCREENS.race = app => {
+  const st = S.st, r = st.r, key = st.gid + ':' + r, task = RACE[st.tk[r]], n = task.tests.length;
+  const draft = sstore.get('d.' + key, null);
+  const rsSaved = sstore.get('rs.' + key, null);
+  if (rsSaved && !(Net.P.rs && Net.P.rs.k === key)) Net.pres({ rs: { k: key, p: rsSaved.p, n } });
+  let editor, passed = !!(Net.P.rs && Net.P.rs.k === key && Net.P.rs.p === n), busy = false, saved = false, sub = '', revDone = false;
+  const lvl = ['', 'Lehká', 'Střední', 'Těžká'][task.d];
+  app.innerHTML = `<div class="wrap"><div class="gbar"><h2>Závod</h2><span class="pill">Úloha ${r + 1} z ${st.R}</span><span class="grow"></span>${timerHTML()}${leaveBtn()}</div><div id="hostban"></div>
+  <div id="rev"></div>
+  <div class="gl" id="solve"><div class="col">
+    <div class="card col"><div class="row"><h3 style="font-size:30px">${esc(task.t)}</h3><span class="pill">${lvl}</span></div>
+      <p style="margin:0;font-size:17px;font-weight:700">${esc(task.desc)}</p>
+      <div><div class="lbl">Příklady</div><div class="tests">${task.tests.slice(0, 2).map(([a, e]) => `<div class="tst"><i>›</i><span>${esc(task.fn)}(${esc(argsTxt(a))}) → ${esc(JSON.stringify(e))}</span></div>`).join('')}</div></div>
+      <p class="tiny mut" style="margin:0">Dalších ${n - 2} ${plural(n - 2, 'test je tajný', 'testy jsou tajné', 'testů je tajných')}.</p></div>
+    <div class="card"><div class="lbl">Jak to jde ostatním</div><div class="score" id="score"></div></div>
+  </div><div class="card col">
+    <div class="edhead"><h3>Tvoje řešení</h3><span class="pill">JavaScript</span><span class="grow"></span><button class="btn pri sm" type="button" data-act="test" id="btest">${ic('play')} Otestovat</button></div>
+    <div id="edwrap"><div id="ed"></div></div><div id="tres" class="tests"></div>
+  </div></div></div>`;
+  editor = CodeEd($('#ed'), { lang: 'js', value: draft && draft.src != null ? draft.src : `function ${task.fn}(${task.params}) {\n  \n}\n`, onChange: debounce(() => sstore.set('d.' + key, { src: editor.value }), 400) });
+  function paintTests(res) {
+    const box = $('#tres');
+    if (res.err) { box.innerHTML = `<div class="tst no"><i>!</i><span>${esc('Chyba' + (res.line > 0 ? ' na řádku ' + res.line : '') + ': ' + res.err)}</span></div>`; if (res.line > 0) editor.markErr(res.line - 1); return 0; }
+    let p = 0;
+    box.innerHTML = res.res.map((t, i) => { if (t.ok) p++; const [a, e] = task.tests[i]; return i < 2 ? `<div class="tst ${t.ok ? 'ok' : 'no'}"><i>${t.ok ? '✓' : '✗'}</i><span>${esc(task.fn)}(${esc(argsTxt(a))}) → ${esc(JSON.stringify(e))}${t.ok ? '' : ' · tvůj výsledek: ' + esc(t.got)}</span></div>` : `<div class="tst ${t.ok ? 'ok' : 'no'}"><i>${t.ok ? '✓' : '✗'}</i><span>Tajný test ${i - 1}${t.ok ? '' : ' neprošel'}</span></div>`; }).join('') + (res.logs && res.logs.length ? `<div class="tst"><i>›</i><span>${esc(res.logs.slice(0, 8).join('\n'))}</span></div>` : '');
+    return p;
+  }
+  function lock() { editor.disable(passed || sub !== 'solve'); $('#btest').disabled = passed || sub !== 'solve'; }
+  async function save(p) { if (saved) return; saved = true; try { await submit(st, r, { k: 'race', src: editor.value.slice(0, 20000), p, n }); } catch { saved = false; } }
+  async function revealPanel() {
+    const s = S.st, rows = (s.lr || []).map(([id, pts, place]) => { const p = plOf(id); return `<div class="r">${avatar(p.a)}<span class="n">${esc(p.n)}${place ? ` · ${place}. místo` : ' · nedokončil(a)'}</span><span class="plus">+${pts}</span><b>${s.sc[id] || 0}</b></div>`; }).join('');
+    $('#rev').innerHTML = `<div class="card col" style="margin-bottom:16px"><div class="row"><h3 style="font-size:28px">Konec úlohy: ${esc(task.t)}</h3><span class="grow"></span>${H.st ? `<button class="btn pri" type="button" data-act="rnext">${ic('next')} ${s.r + 1 >= s.R ? 'Výsledky' : 'Další úloha'}</button>` : `<span class="pill">Pokračuje se za chvíli</span>`}</div><div class="score">${rows}</div><div class="lbl" style="margin:6px 0 0">Řešení ostatních</div><div class="gal" id="sols" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))"></div></div>`;
+    const box = $('#sols');
+    for (const p of s.pl) {
+      const sub = await getSub(s, p.i, r, 3); if (!box.isConnected) return;
+      const c = document.createElement('div'); c.className = 'card flat'; c.innerHTML = `<div class="from">${avatar(p.a)}<b>${esc(p.n)}</b>${sub ? `<span class="kind">${sub.p}/${sub.n}</span>` : ''}</div><div></div>`;
+      box.append(c);
+      if (sub) CodeEd(c.lastChild, { readOnly: true, value: sub.src || '', lang: 'js' }); else c.lastChild.innerHTML = '<span class="mut small">Řešení neodevzdal(a).</span>';
+    }
+  }
+  return {
+    act: {
+      async test() {
+        if (busy || passed) return; busy = true; $('#btest').disabled = true;
+        const res = await runTests(editor.value, task.fn, task.tests); const p = paintTests(res);
+        Net.pres({ rs: { k: key, p, n } }); sstore.set('rs.' + key, { p });
+        if (p === n) { passed = true; toast('Všechny testy prošly!', 'good'); save(p); }
+        busy = false; lock();
+      },
+      rnext() { if (H.st) H.raceNext(); }
+    },
+    update() {
+      const s = S.st; if (!s || s.gid !== st.gid || s.r !== r) return;
+      hostBan($('#hostban'));
+      if (s.sub !== sub) { sub = s.sub; lock(); if (sub === 'reveal') { const p = Net.P.rs && Net.P.rs.k === key ? Net.P.rs.p : 0; save(p); } }
+      if (sub === 'reveal' && !revDone) { revDone = true; revealPanel(); W.scrollTo({ top: 0, behavior: 'smooth' }); }
+      const rows = s.pl.map(p => { const q = presOf(p.i), rs = q && q.rs && q.rs.k === key ? q.rs : null, pr = rs ? rs.p / rs.n : 0; return [p, pr, rs]; }).sort((a, b) => b[1] - a[1]);
+      setHTML($('#score'), rows.map(([p, pr, rs]) => `<div class="r${pr === 1 ? ' sv' : ''}">${avatar(p.a)}<span class="n">${esc(p.n)}${p.i === S.me.id ? ' (ty)' : ''}</span><span class="bar"><i style="width:${Math.round(pr * 100)}%"></i></span><b>${rs ? rs.p + '/' + rs.n : '–'}</b></div>`).join(''));
+    },
+    tick(rem) { if (sub === 'solve' && rem != null && rem <= 0.5 && !saved) { const p = Net.P.rs && Net.P.rs.k === key ? Net.P.rs.p : 0; save(p); } }
+  };
+};
+
+/* ---------- end ---------- */
+SCREENS.end = app => {
+  const st = S.st, gid = st.gid, chain = CHAIN(st.mode);
+  app.innerHTML = `<div class="wrap"><div class="gbar"><h2>Výsledky</h2><span class="pill">${esc(MODES[st.mode].n)}</span><span class="grow"></span><div id="ectrl" class="row"></div>${leaveBtn()}</div><div id="hostban"></div><div id="ebody"></div></div>`;
+  const body = $('#ebody');
+  const podium = list => `<div class="pod">${[1, 0, 2].map(i => list[i] ? `<div class="p">${avatar(list[i].a)}<b>${esc(list[i].n)}</b><div class="blockp" style="height:${[120, 90, 70][i]}px">${i + 1}.</div><span class="small" style="font-weight:900;color:#fff;text-shadow:0 2px 0 var(--edge)">${list[i].pts} b.</span></div>` : '').join('')}</div>`;
+  if (!chain) {
+    const list = st.pl.map(p => ({ ...p, pts: st.sc[p.i] || 0 })).sort((a, b) => b.pts - a.pts);
+    body.innerHTML = podium(list) + `<div class="card" style="max-width:640px;margin:0 auto"><div class="score">${list.map((p, i) => `<div class="r">${avatar(p.a)}<span class="n">${i + 1}. ${esc(p.n)}${p.i === S.me.id ? ' (ty)' : ''}</span><b>${p.pts}</b></div>`).join('')}</div></div>` + (st.mode === 'draw' ? `<section class="sect"><h2>Galerie</h2><div class="gal" id="gal"></div></section>` : '');
+    if (st.mode === 'draw') (async () => {
+      const box = $('#gal');
+      for (let r = 0; r < st.R; r++) {
+        const dr = st.pl[r % st.pl.length].i, s = await getSub(st, dr, r, 3); if (!box.isConnected) return;
+        if (!s || !s.js) continue;
+        const c = document.createElement('div'); c.className = 'card'; const p = plOf(dr);
+        c.innerHTML = `<div class="pp"></div><div class="from" style="margin:8px 0 0">${avatar(p.a)}<span><b>${esc(s.w || '?')}</b> · ${esc(p.n)}</span></div>`;
+        box.append(c);
+        const pap = Paper(c.firstChild); runCode(s.js, hashStr(gid + ':' + r)).then(res => res.err ? pap.note('Chyba v kódu') : pap.show(res, { animate: false }));
+      }
+    })();
+  } else {
+    let docs = null, rp = null, area = null, topShown = -1;
+    const likes = c => { let n = 0; for (const p of roomPeers()) { const q = p.presence.id === S.me.id ? Net.P : p.presence; if (q.lk && q.lk.g === gid && (q.lk.c || []).includes(c)) n++; } return n; };
+    const subOf = (c, j) => { const a = authorOf(st, c, j); if (isMiss(st, j, a)) return null; const d = docs && docs[a]; return d && d.s && d.s[j] || null; };
+    const finalCode = c => { for (let j = st.R - 1; j >= 1; j--) { const x = subOf(c, j); if (x && x.k === 'code') return x; } return null; };
+    body.innerHTML = `<div class="card col" style="max-width:860px;margin:0 auto 18px"><div id="toph" class="col" style="align-items:center;text-align:center;gap:6px"></div><div id="topb" class="col" style="gap:6px"><p class="mut" style="margin:0">Načítám program…</p></div></div><div class="card" style="max-width:860px;margin:0 auto"><div class="lbl">Všechny programy</div><div class="score" id="elist"></div></div>`;
+    (async () => {
+      const d = {};
+      await Promise.all(st.pl.map(async p => { const x = DOCS[p.i] && DOCS[p.i].gid === gid ? DOCS[p.i] : await dbGet(pdoc(st.code, p.i)); if (x && x.gid === gid) d[p.i] = x; }));
+      docs = d; if (cur && cur.update && curKey === 'end:' + gid) cur.update();
+    })();
+    function renderTop(c) {
+      area && area.dispose(); rp && rp.destroy(); area = null; rp = null;
+      const task = subOf(c, 0), code = finalCode(c), last = subOf(c, st.R - 1);
+      const run = code && (code.ed === 'blocks' || (code.lang || 'js') === 'js');
+      $('#topb').innerHTML = `<div class="lbl" style="margin:6px 0 0">Zadání</div><div class="task">${esc(task && task.t || 'Zadání se ztratilo.')}</div>${st.mode === 'phone' && last && last.k === 'desc' ? `<div class="lbl" style="margin:8px 0 0">Poslední hráč to popsal takhle</div><div class="task">${esc(last.t || '—')}</div>` : ''}<div class="lbl" style="margin:8px 0 0">Výsledný kód</div><div id="topcode"></div>${run ? `<div class="row"><button class="btn sm" type="button" data-act="erun">${ic('play')} Spustit</button><span class="grow"></span><span class="strip">${Array.from({ length: st.R }, (_, j) => { const p = plOf(authorOf(st, c, j)); return `<span class="s" title="${esc(p.n)}">${avatar(p.a)}</span>`; }).join('')}</span></div><div id="erp"></div>` : ''}`;
+      const box = $('#topcode');
+      if (!code) box.innerHTML = '<p class="mut" style="margin:0">Žádný kód se nedochoval.</p>';
+      else if (code.ed === 'blocks') area = BlockArea(box, { readOnly: true, json: code.bl });
+      else CodeEd(box, { readOnly: true, value: code.src || '', lang: code.lang || 'js' });
+      $('#topb')._code = code;
+    }
+    const paint = () => {
+      const list = st.pl.map((_, c) => ({ c, n: likes(c), o: plOf(authorOf(st, c, 0)), t: subOf(c, 0) })).sort((a, b) => b.n - a.n || a.c - b.c);
+      const top = list[0];
+      setHTML($('#toph'), `<span class="pill">${ic('trophy')} Program večera</span><h3 style="font-size:38px">Program ${top.c + 1}</h3><p class="mut" style="margin:0">${top.n ? `${top.n} ${plural(top.n, 'srdíčko', 'srdíčka', 'srdíček')} · ` : 'Srdíčka se dávají v albu · '}zadání od ${esc(top.o.n)}</p>`);
+      setHTML($('#elist'), list.map(x => `<div class="r">${avatar(x.o.a)}<span class="n">Program ${x.c + 1}${x.t && x.t.t ? ' · ' + esc(x.t.t) : ''}</span><b style="color:var(--red);display:flex;align-items:center;gap:4px">${ic('heart')}${x.n}</b></div>`).join(''));
+      if (docs && top.c !== topShown) { topShown = top.c; renderTop(top.c); }
+    };
+    paint();
+    return {
+      act: {
+        album() { if (H.st) { H.st.ph = 'album'; H.commit(); } },
+        erun() { const code = $('#topb')._code; if (!code) return; if (!rp) rp = RunPanel($('#erp')); rp.run(code.ed === 'blocks' ? code.js || '' : code.src || '', hashStr(gid)); }
+      },
+      update() { paint(); ctrl(); hostBan($('#hostban')); },
+      destroy() { area && area.dispose(); rp && rp.destroy(); }
+    };
+  }
+  function ctrl() { setHTML($('#ectrl'), H.st ? `${chain ? `<button class="btn sm" type="button" data-act="album">Zpět do alba</button>` : ''}<button class="btn pri" type="button" data-act="tolobby">${ic('reset')} Hrát znovu</button>` : `<span class="pill">Další hru spustí ${esc(S.st.hn || 'hostitel')}</span>`); }
+  return { update() { ctrl(); hostBan($('#hostban')); } };
+};
+
+/* ---------- sandbox ---------- */
+SCREENS.sandbox = app => {
+  let mode = sstore.get('sbm', 'code'), editor = null, blocks = null;
+  app.innerHTML = `<div class="wrap"><div class="gbar"><h2>Pískoviště</h2><span class="grow"></span><button class="btn sm" type="button" data-act="home">${ic('back')} Zpět</button></div>
+  <div class="sbx"><div class="card col">
+    <div class="edhead"><div class="seg" role="group" aria-label="Editor"><button type="button" data-act="sbm" data-m="code">${ic('code')} Kód</button><button type="button" data-act="sbm" data-m="blocks">${ic('blocks')} Bloky</button></div><span class="grow"></span>
+      <select id="ex" class="inp" style="width:auto;min-height:40px" aria-label="Příklady"><option value="">Příklady…</option>${Object.keys(EXAMPLES).map(k => `<option>${esc(k)}</option>`).join('')}</select>
+      <button class="btn pri sm" type="button" data-act="sbrun">${ic('play')} Spustit</button></div>
+    <div id="ed"></div></div>
+    <div class="col"><div class="card"><div id="rp"></div></div><details class="card help" open><summary><b>Nápověda: želví grafika</b></summary><pre>${esc(TURTLE_HELP)}</pre></details></div>
+  </div></div>`;
+  const rp = RunPanel($('#rp'), { note: 'Spusť program' }); $('#rp').classList.add('one');
+  function build() {
+    $$('[data-act=sbm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+    $('#ex').classList.toggle('hidden', mode !== 'code');
+    blocks && blocks.dispose(); blocks = null; editor = null;
+    const d = $('#ed'); d.className = ''; d.removeAttribute('style');
+    if (mode === 'code') editor = CodeEd(d, { lang: 'js', value: store.get('sb.code', EXAMPLES['Hvězda']), onChange: debounce(v => store.set('sb.code', v), 500) });
+    else blocks = BlockArea(d, { json: store.get('sb.bl', null) || Blocks.starter(), onChange: a => store.set('sb.bl', a.save()) });
+  }
+  build();
+  $('#ex').addEventListener('change', e => { const v = e.target.value; if (v && editor) { editor.value = EXAMPLES[v]; store.set('sb.code', EXAMPLES[v]); rp.run(EXAMPLES[v], 7, editor); } e.target.value = ''; });
+  return {
+    act: {
+      sbm(a) { mode = a.dataset.m; sstore.set('sbm', mode); build(); },
+      sbrun() { if (mode === 'code') rp.run(editor.value, Math.floor(Math.random() * 1e9), editor); else if (blocks && blocks.ws) rp.run(blocks.code(), Math.floor(Math.random() * 1e9)); }
+    },
+    destroy() { blocks && blocks.dispose(); rp.destroy(); }
+  };
+};
+
+boot();
+}
+</script>
+</body>
+</html>
